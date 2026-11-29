@@ -84,6 +84,13 @@ sur téléphone), leur traduction s'affiche. Les expressions de plusieurs mots p
 (« klassieke oudheid »), les pluriels simples sont reconnus (« eeuwen », « dynastieën »), et le
 mot à trouver n'est jamais traduit.
 
+## Fiche théorie (PDF d'une page)
+
+Dans Claude Code, `/theorie <matière> <chapitre>` : une page A4 de synthèse, avec des schémas (arbre de
+décision, cycle, niveaux…), peu de mots, le néerlandais en gras et le français dessous. Un script par fiche
+dans `outils/theorie/` (briques communes : `fiche.py`, modèle : `ad_fontes.py`) ; le PDF va dans
+`~/Documents/Cours Olivia/`.
+
 ## Ajouter une interro
 
 Dans Claude Code, `/interro` suivi du PDF d'une interro corrigée scannée : les questions sont
