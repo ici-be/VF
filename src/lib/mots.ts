@@ -33,8 +33,8 @@ export interface Mot {
   getal?: number
   /** question de cours : nl = la question, fr = la réponse (en néerlandais aussi) */
   vraag?: Vraag
-  /** une carte d'un exercice fabriqué par l'appli (Eeuwen, calcul mental, natures de mots, voornaamwoorden, aimer, woordvolgorde, bronnen) : son exercice */
-  genere?: 'eeuwen' | 'calcul' | 'natures' | 'voornaamwoorden' | 'aimer' | 'woordvolgorde' | 'bronnen'
+  /** une carte d'un exercice fabriqué par l'appli (Eeuwen, calcul mental, natures de mots, voornaamwoorden, aimer, woordvolgorde, bronnen, meervoud) : son exercice */
+  genere?: 'eeuwen' | 'calcul' | 'natures' | 'voornaamwoorden' | 'aimer' | 'woordvolgorde' | 'bronnen' | 'meervoud'
   /** raté à une interro en classe (colonnes « Interro » et « Raté ») : l'appli le met « à revoir » */
   rate?: RateInterro
 }

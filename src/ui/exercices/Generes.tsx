@@ -5,6 +5,7 @@ import { questionAimer, type QuestionAimer } from '../../lib/aimer'
 import { questionVoornaamwoord } from '../../lib/voornaamwoorden'
 import { controleer, oplossing, questionWoordvolgorde, zinTekst, type Oordeel, type Tweetalig, type Zin } from '../../lib/woordvolgorde'
 import { questionBron } from '../../lib/bronnen'
+import { questionMeervoud, type QuestionMeervoud } from '../../lib/meervoud'
 import type { PropsExercice } from '../Seance'
 import { attendre, Langue } from './commun'
 import { Actions, Choix, Saisie } from './Reponses'
@@ -85,13 +86,19 @@ export function Aimer(props: PropsExercice) {
   return <PhraseATrou {...props} q={q} astuce={q.astuce ?? 'Vertaal: vul de zin aan.'} placeholder="Het ontbrekende woord" />
 }
 
+/** Meervoud : un mot ou une phrase à mettre au pluriel (le français au-dessus), puis la règle du cours en néerlandais et en français. */
+export function Meervoud(props: PropsExercice) {
+  const q = useMemo(() => questionMeervoud(Number(cleDe(props.carte.mot))), [])
+  return <PhraseATrou {...props} q={q} astuce={q.astuce ?? 'Zet in het meervoud.'} placeholder="Het meervoud" />
+}
+
 /** Une phrase néerlandaise à trou, en choisissant ou en écrivant le mot, puis l'explication (Uitleg). */
-function PhraseATrou({ carte, reglages, pause, suivant, annoncer, q, astuce, placeholder }: PropsExercice & { q: QuestionAimer; astuce: string; placeholder: string }) {
+function PhraseATrou({ carte, reglages, pause, suivant, annoncer, q, astuce, placeholder }: PropsExercice & { q: QuestionAimer & Partial<Pick<QuestionMeervoud, 'uitlegFr' | 'choixSeul'>>; astuce: string; placeholder: string }) {
   const [repondu, setRepondu] = useState<Resultat | null>(null)
   // en début de phrase, avec une majuscule
   const vorm = (s: string) => (q.avant ? s : s[0].toUpperCase() + s.slice(1))
   const attendu = q.bonnes.map(vorm).join(' / ')
-  const uitleg = <div class="info explication"><b>Uitleg</b><span>{q.uitleg}</span></div>
+  const uitleg = <div class="info explication"><b>Uitleg</b><span lang="nl">{q.uitleg}</span>{q.uitlegFr && <span lang="fr" class="uitleg-fr">{q.uitlegFr}</span>}</div>
   const annoncer2 = (r: Resultat) => { setRepondu(r); annoncer(r) }
   return (
     <>
@@ -105,7 +112,7 @@ function PhraseATrou({ carte, reglages, pause, suivant, annoncer, q, astuce, pla
         </p>
         <p class="astuce">{astuce}</p>
       </div>
-      {reglages.repondre === 'choix'
+      {reglages.repondre === 'choix' || q.choixSeul
         ? <>
             <Choix options={q.options.map(vorm)} bonne={vorm(q.bonnes[0])} mot={carte.mot} pause={pause} lire={sansVoix} suivant={suivant} annoncer={annoncer2} />
             {repondu && uitleg}

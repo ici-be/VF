@@ -137,6 +137,10 @@ n'apparaît que si elle est choisie :
   jamais en tête, 2de deel achteraan). Neuf cartes : PV et onderwerp, inversie, TeMPo, werkwoordgroep, vragen,
   aanvullen (exercice I), vertalen (exercice II), welke zin is juist? (want, maar, ja, neen) et les phrases du livre
   (p. 31-36) ; `src/lib/woordvolgorde.ts`.
+- **Meervoud** (Nederlands, ch. 11) : mettre au pluriel des mots et des phrases toujours nouveaux, en choisissant ou en
+  écrivant, avec la règle du cours en néerlandais et en français. Dix cartes : + en (spellingregels), + s, + 's,
+  f → ven / s → zen (alleen na lange klanken, et bus → bussen), -um → a of s, onregelmatig, welke regel?, de / deze / die,
+  zinnen (lidwoord, naamwoord, persoonsvorm) et les mots et phrases du livre (p. 37-40) ; `src/lib/meervoud.ts`.
 - **Bronnen** (Geschiedenis, ch. 2 « Ad fontes! », p. 39-53) : une source à classer, puis la justification à choisir
   (« Waarom? Leg uit! ») ; il faut les deux justes. Huit cartes : geschreven of ongeschreven, publiek of privé, officieel
   of niet-officieel, welke ongeschreven bron (archeologisch, beeld, iconografisch, audiovisueel, mondeling), « wees

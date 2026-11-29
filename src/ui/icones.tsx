@@ -1,6 +1,6 @@
 // Une icône par exercice (Lucide : traits fins, mêmes sur tous les appareils).
 import {
-  BookOpen, Calculator, GraduationCap, Hash, Headphones, Heart, Highlighter, History, Hourglass, Keyboard, ListChecks, ListOrdered, MessageCircleQuestion,
+  BookOpen, Calculator, GraduationCap, Hash, Headphones, Heart, Highlighter, History, Layers, Hourglass, Keyboard, ListChecks, ListOrdered, MessageCircleQuestion,
   Mic, Puzzle, ScrollText, Table2, Tag, TextCursorInput, Timer, Users,
 } from 'lucide-preact'
 import type { ExerciceId } from '../lib/reglages'
@@ -25,6 +25,7 @@ const ICONES: Record<ExerciceId, typeof Timer> = {
   natures: Highlighter,
   voornaamwoorden: Users,
   aimer: Heart,
+  meervoud: Layers,
   woordvolgorde: ListOrdered,
   bronnen: ScrollText,
 }

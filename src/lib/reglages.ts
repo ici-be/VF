@@ -8,7 +8,7 @@ import { estPrimitif, type Temps } from './conjugaison'
 
 export type Sens = 'fr-nl' | 'nl-fr' | 'mix'
 export type Ordre = 'hasard' | 'fragiles' | 'tableau'
-export type ExerciceId = 'defilement' | 'oral' | 'ecrit' | 'qcm' | 'dictee' | 'dehet' | 'definitions' | 'trous' | 'conjugaison' | 'primitifs' | 'interrogatif' | 'motscroises' | 'questions' | 'getallen' | 'eeuwen' | 'calcul' | 'natures' | 'voornaamwoorden' | 'aimer' | 'woordvolgorde' | 'bronnen'
+export type ExerciceId = 'defilement' | 'oral' | 'ecrit' | 'qcm' | 'dictee' | 'dehet' | 'definitions' | 'trous' | 'conjugaison' | 'primitifs' | 'interrogatif' | 'motscroises' | 'questions' | 'getallen' | 'eeuwen' | 'calcul' | 'natures' | 'voornaamwoorden' | 'aimer' | 'woordvolgorde' | 'bronnen' | 'meervoud'
 export type Repondre = 'choix' | 'ecrit'
 
 export interface Exercice {
@@ -65,6 +65,7 @@ export const EXERCICES: Exercice[] = [
   { id: 'voornaamwoorden', nom: 'Voornaam\u00adwoorden', description: 'Des phrases toujours nouvelles à compléter avec le bon voornaamwoord : hij of hem, zijn of haar, ons of onze, hen of hun, « sa mère » → zijn of haar moeder.', avecSens: false, avecVitesse: false, avecRepondre: true, son: 'muet', unite: 'phrase', pourMatiere: /^nederlands$/i, accepte: m => m.genere === 'voornaamwoorden' },
   { id: 'aimer', nom: 'Aimer', description: 'Traduire « aimer » dans des phrases toujours nouvelles : houden van (Ik hou van films), lusten (Ik lust kaas), graag (Ik speel graag voetbal), liever (Ik kijk liever tv).', avecSens: false, avecVitesse: false, avecRepondre: true, son: 'muet', unite: 'phrase', pourMatiere: /^nederlands$/i, accepte: m => m.genere === 'aimer' },
   { id: 'woordvolgorde', nom: 'Woord\u00advolgorde', description: 'Remettre les zinsdelen dans l’ordre en les touchant, dans des phrases toujours nouvelles : PV en 2e place, inversie, TeMPo (tijd, manier, plaats), infinitif à la fin, questions, traduction ; trouver la PV et l’onderwerp ; want, maar, ja, neen.', avecSens: false, avecVitesse: false, son: 'muet', unite: 'phrase', pourMatiere: /^nederlands$/i, accepte: m => m.genere === 'woordvolgorde' },
+  { id: 'meervoud', nom: 'Meervoud', description: 'Mettre au pluriel des mots et des phrases toujours nouveaux : + en (jas → jassen, raam → ramen), + s (haven → havens, meisje → meisjes), + ’s (auto → auto’s), f → ven et s → zen après un son long, -um → a of s, pluriels irréguliers, de / deze / die.', avecSens: false, avecVitesse: false, avecRepondre: true, son: 'muet', unite: 'phrase', pourMatiere: /^nederlands$/i, accepte: m => m.genere === 'meervoud' },
   { id: 'getallen', nom: 'Nombres', description: 'Écrire un nombre en lettres (2 345 → tweeduizend driehonderdvijfenveertig), ou l’inverse, jusqu’à deux millions.', avecSens: true, nederlands: true, avecVitesse: false, son: 'muet', accepte: m => !!m.getal },
 ]
 
