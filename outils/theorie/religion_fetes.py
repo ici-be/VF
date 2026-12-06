@@ -163,9 +163,8 @@ for i, (nom, (s, f), sens, moment) in enumerate(COUL):
           t(100, y + 15, '→', 11, col=s), t(130, y + 15, sens, 10.5, anchor='start', col='#222'),
           t(390, y + 15, '→', 11, col=s), t(415, y + 15, moment, 10.5, anchor='start', bold=True, col='#333')]
 y = 16 + 5 * CH + 4
-c += [rappel(0, y, 226, 34, '4 couleurs principales', 'blanc, vert, violet, rouge (+ le rose 2 fois)', 'gris'),
-      rappel(234, y, 232, 34, 'Pentecôte : rouge = les langues de feu', 'l’Esprit Saint se répand sur chacun des Apôtres', 'rouge'),
-      rappel(474, y, 226, 34, 'Noël et Pâques : aussi l’or (doré)', 'à la place du blanc', '#9a8a55')]
+c += [rappel(0, y, 346, 34, '4 couleurs principales', 'blanc, vert, violet, rouge (+ le rose 2 fois)', 'gris'),
+      rappel(354, y, 346, 34, 'Pentecôte : rouge = les langues de feu', 'l’Esprit Saint se répand sur chacun des Apôtres', 'rouge')]
 HC = y + 36
 
 corps = (
