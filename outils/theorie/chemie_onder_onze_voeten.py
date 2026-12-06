@@ -163,7 +163,8 @@ corps = (
     + section('c', 'Dossier: natuurlijke hulpbronnen in Zuid-Amerika', 'les ressources naturelles en Amérique du Sud',
               svg(c, 326))
 )
-render(page('1. Wat bevindt er zich onder onze voeten?', 'qu’y a-t-il sous nos pieds ?', corps,
-            'NW Chemie – 1. Wat bevindt er zich onder onze voeten?, p. 46-64',
-            titre_pdf='Onder onze voeten – bodem, ondergrond, hulpbronnen'),
-       'Chemie - Bodem, ondergrond en natuurlijke hulpbronnen (p. 46-64).pdf')
+if __name__ == '__main__':
+    render(page('1. Wat bevindt er zich onder onze voeten?', 'qu’y a-t-il sous nos pieds ?', corps,
+                'NW Chemie – 1. Wat bevindt er zich onder onze voeten?, p. 46-64',
+                titre_pdf='Onder onze voeten – bodem, ondergrond, hulpbronnen'),
+           'Chemie - Bodem, ondergrond en natuurlijke hulpbronnen (p. 46-64).pdf')
