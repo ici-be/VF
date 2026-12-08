@@ -114,4 +114,4 @@ Puis les voix, comme pour `/cours` (section 7) : `python3 outils/voix.py`, commi
 Rappeler où les retrouver : « À revoir » sur l'accueil (les erreurs, avec ce que l'élève avait
 écrit, à la prochaine ouverture de l'appli sur son appareil), exercice « Questions de cours » (les phrases à compléter se
 répondent en écrivant le mot), liste des mots onglet « Questions » (avec l'étiquette de
-l'interro), et le bouton « Interro » de l'accueil pour imprimer une interro blanche.
+l'interro), et, dans cette même vue « Questions », le bouton « 🖨 Interro » en haut pour imprimer une interro blanche (questions avec lignes, réponses à part).
