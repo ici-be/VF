@@ -2,8 +2,9 @@
 // nom (peu importe leur ordre), chaque onglet est une matière. Un onglet avec les
 // colonnes « Question » et « Réponse » (« Vragen ») contient les questions de cours.
 import { lireXlsx, type Onglet } from './xlsx'
-import { lire, ecrire } from './stockage'
-import { avecConjugaison } from './conjugaison'
+import { lire, ecrire, oublier } from './stockage'
+import { lireBase, ecrireBase } from './base'
+import { avecConjugaison, chargerConjugaisons } from './conjugaison'
 import { avecGetallen } from './getallen'
 import { avecExercicesGeneres } from './generes'
 import { langueMatiere } from './apparence'
@@ -255,10 +256,16 @@ export const typoFr = (s: string) =>
 
 const CLE = 'vocabulaire'
 
-/** Dernière copie téléchargée (pour démarrer tout de suite, et hors ligne). */
-export function vocabulaireEnCache(): Vocabulaire | null {
-  const v = lire<Vocabulaire | null>(CLE, null)
-  return v && avecExercicesGeneres(avecGetallen(avecConjugaison(v)))
+/** Le tableau, avec les chapitres que l'appli y ajoute (les verbes sont dans un fichier à part, chargé ici). */
+async function completer(voc: Vocabulaire): Promise<Vocabulaire> {
+  await chargerConjugaisons()
+  return avecExercicesGeneres(avecGetallen(avecConjugaison(voc)))
+}
+
+/** Dernière copie téléchargée (pour démarrer tout de suite, et hors ligne) ; celle des anciennes versions est dans localStorage. */
+export async function vocabulaireEnCache(): Promise<Vocabulaire | null> {
+  const v = await lireBase<Vocabulaire>(CLE) ?? lire<Vocabulaire | null>(CLE, null)
+  return v && completer(v)
 }
 
 /** Télécharge le tableau ; en cas d'échec, l'appelant garde la copie en cache. */
@@ -269,8 +276,10 @@ export async function telechargerVocabulaire(): Promise<Vocabulaire> {
   )
   if (!rep.ok) throw new Error(`Le tableau n’a pas pu être lu (erreur ${rep.status}).`)
   const voc = vocabulaireDepuisXlsx(new Uint8Array(await rep.arrayBuffer()))
-  ecrire(CLE, voc)
-  return avecExercicesGeneres(avecGetallen(avecConjugaison(voc)))
+  // la copie d'avant dans localStorage ne sert plus une fois la nouvelle à l'abri
+  if (await ecrireBase(CLE, voc)) oublier(CLE)
+  else ecrire(CLE, voc)
+  return completer(voc)
 }
 
 /** Ce que compte une matière (ou un chapitre) : ses mots, ou ses questions si elle n'a pas de mots. */

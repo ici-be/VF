@@ -1,6 +1,6 @@
 # Prépare les voix des mots nouveaux du tableau, puis publie l'appli sur GitHub Pages.
 # - à chaque « git push » sur main
-# - toutes les heures : les mots ajoutés dans le tableau reçoivent leur voix
+# - une fois par jour (Microsoft refuse les serveurs de GitHub depuis octobre 2026 : un essai suffit) : les mots ajoutés dans le tableau reçoivent leur voix
 #   (l'appli n'est republiée que si de nouvelles voix ont été créées)
 # - à la demande : onglet Actions → Publier → Run workflow
 name: Publier
@@ -8,7 +8,7 @@ on:
   push:
     branches: [main]
   schedule:
-    - cron: '17 * * * *'
+    - cron: '17 4 * * *'
   workflow_dispatch:
 permissions:
   contents: write

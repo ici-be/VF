@@ -7,6 +7,8 @@ import { estUnTransfert, importerTransfert } from '../lib/transfert'
 import { deplier, estUnRaccourci } from '../lib/liens'
 import { choisirUtilisateur, demarrerSynchro, estUnUtilisateur, nomDuLien, nomUtilisateur } from '../lib/utilisateur'
 import { aReviserAujourdhui } from '../lib/revision'
+import { surEchec } from '../lib/stockage'
+import { chargerDessins } from './Dessin'
 import { Suivi } from './Suivi'
 import { NavBas, type Page } from './Navigation'
 import { aReviser, chargerReglages, enregistrerReglages, reglagesDuLien, type Reglages } from '../lib/reglages'
@@ -41,9 +43,9 @@ function avecRates(voc: Vocabulaire | null): Vocabulaire | null {
 }
 
 export function App() {
-  const [voc, setVoc] = useState<Vocabulaire | null>(() => avecRates(vocabulaireEnCache()))
+  const [voc, setVoc] = useState<Vocabulaire | null>(null)
   const [chargement, setChargement] = useState<Chargement>({ etat: 'chargement' })
-  const [reglages, setReglagesBruts] = useState<Reglages>(() => chargerReglages(voc))
+  const [reglages, setReglagesBruts] = useState<Reglages>(() => chargerReglages(null))
   const [ecran, setEcran] = useState<Ecran>({ nom: 'accueil' })
 
   // les traductions montrées au survol des mots néerlandais (questions, définitions)
@@ -63,11 +65,27 @@ export function App() {
       setChargement({ etat: 'hors-ligne', message: e instanceof Error && !/fetch/i.test(e.message) ? e.message : 'Pas de connexion internet.' })
     }
   }
-  useEffect(() => { actualiser() }, [])
+  // la dernière copie d'abord (tout de suite, même hors ligne), puis le tableau
+  useEffect(() => {
+    vocabulaireEnCache().catch(() => null).then(v => {
+      if (v) { setVoc(avecRates(v)); setReglagesBruts(chargerReglages(v)) }
+      actualiser()
+    })
+    chargerDessins()
+  }, [])
   // les signalements restés sur l'appareil (pas de réseau) partent dès que possible
   useEffect(() => { surveillerEnvois() }, [])
   // un petit bandeau en haut de l'écran (lien de transfert importé…), qui s'efface tout seul
   const [annonce, setAnnonce] = useState<string | null>(null)
+  // la mémoire de l'appareil refuse la progression : le dire une fois, plutôt que la perdre sans prévenir
+  useEffect(() => {
+    let dit = false
+    surEchec(cle => {
+      if (dit || cle !== 'progression') return
+      dit = true
+      setAnnonce('Cet appareil n’arrive pas à enregistrer tes réponses (mémoire pleine ou navigation privée) : elles seront perdues à la fermeture.')
+    })
+  }, [])
   useEffect(() => {
     if (!annonce) return
     const t = setTimeout(() => setAnnonce(null), 7000)

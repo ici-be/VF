@@ -34,3 +34,17 @@ describe('voix', () => {
     expect(texteALire('le jeûne', 'fr')).toBe('le jeûne')
   })
 })
+
+import { fichiersDisponibles } from '../src/lib/voix'
+import { vi } from 'vitest'
+describe('liste des mp3', () => {
+  it('un échec n’est pas définitif : redemandée après 15 s', async () => {
+    const f = vi.fn().mockRejectedValueOnce(new Error('réseau')).mockResolvedValue({ ok: true, json: async () => ({ fichiers: ['ab'] }) })
+    vi.stubGlobal('fetch', f)
+    expect((await fichiersDisponibles(100_000)).size).toBe(0)
+    expect((await fichiersDisponibles(105_000)).size).toBe(0)
+    expect(f).toHaveBeenCalledTimes(1)
+    expect((await fichiersDisponibles(116_000)).has('ab')).toBe(true)
+    vi.unstubAllGlobals()
+  })
+})

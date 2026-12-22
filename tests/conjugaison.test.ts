@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { affirmation, avecConjugaison, corrigerForme, corrigerPrimitif, corrigerQuestion, estPrimitif, formesLigne, verbe, CHAPITRE } from '../src/lib/conjugaison'
+import { affirmation, avecConjugaison, chargerConjugaisons, corrigerForme, corrigerPrimitif, corrigerQuestion, estPrimitif, formesLigne, verbe, CHAPITRE } from '../src/lib/conjugaison'
 
+await chargerConjugaisons()
 const slapen = verbe('slapen')!
 
 describe('chapitre Conjugaison', () => {

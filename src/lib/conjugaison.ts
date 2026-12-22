@@ -1,6 +1,6 @@
 // Le chapitre « Conjugaison » : les 50 verbes de src/data/conjugaisons.json
-// (généré par outils/conjugaisons.ts), ajoutés à la matière Nederlands.
-import donnees from '../data/conjugaisons.json'
+// (généré par outils/conjugaisons.ts), ajoutés à la matière Nederlands. Un gros fichier : chargé à part,
+// avant le tableau (mots.ts), par chargerConjugaisons().
 import type { Matiere, Mot, Vocabulaire } from './mots'
 import { simplifier } from './correction'
 import type { Correction } from './correction'
@@ -29,8 +29,16 @@ export const formesLigne = (v: Verbe, t: Temps, ligne: number) =>
 /** le pronom en début de phrase : « Jij slaapt. » */
 const SUJETS = ['Ik', 'Jij', 'U', 'Hij', 'Wij', 'Jullie', 'Zij']
 
-export type Verbe = (typeof donnees.verbes)[number]
-const PAR_INF = new Map(donnees.verbes.map(v => [v.inf, v]))
+type Donnees = typeof import('../data/conjugaisons.json')
+export type Verbe = Donnees['verbes'][number]
+let donnees: Pick<Donnees, 'verbes' | 'pronoms'> = { verbes: [], pronoms: [] }
+const PAR_INF = new Map<string, Verbe>()
+let chargement: Promise<void> | null = null
+/** Charge les verbes (une fois). Sans réseau ni copie, l'appli marche sans le chapitre Conjugaison, et réessaie plus tard. */
+export const chargerConjugaisons = (): Promise<void> => (chargement ??= import('../data/conjugaisons.json').then(m => {
+  donnees = m.default
+  for (const v of donnees.verbes) PAR_INF.set(v.inf, v)
+}).catch(() => { chargement = null }))
 export const verbe = (inf: string) => PAR_INF.get(inf)
 
 export const CHAPITRE = 'Conjugaison'
@@ -40,7 +48,7 @@ const EST_NEDERLANDS = /^(nederlands|néerlandais|neerlandais)$/i
 export function avecConjugaison(voc: Vocabulaire): Vocabulaire {
   const i = voc.matieres.findIndex(m => EST_NEDERLANDS.test(m.nom.trim()))
   const nom = i >= 0 ? voc.matieres[i].nom : 'Nederlands'
-  if (i >= 0 && voc.matieres[i].chapitres.includes(CHAPITRE)) return voc
+  if (!donnees.verbes.length || (i >= 0 && voc.matieres[i].chapitres.includes(CHAPITRE))) return voc
   const mots: Mot[] = donnees.verbes.map(v => ({
     id: `${nom}|${CHAPITRE}|${v.inf}`, matiere: nom, chapitre: CHAPITRE,
     nl: v.inf, det: '', fr: v.fr, definition: '', exemple: '', remarque: v.primitifs, verbe: v.inf,

@@ -59,11 +59,14 @@ export async function empreinte(langue: 'fr' | 'nl', texte: string): Promise<str
 
 // ---------------------------------------------------------- mp3 disponibles
 let index: Promise<Set<string>> | null = null
-function fichiersDisponibles(): Promise<Set<string>> {
+let echec = 0
+/** La liste des mp3 ; si elle n'a pas pu être lue, on la redemande (au plus toutes les 15 s) au lieu d'y renoncer. */
+export function fichiersDisponibles(maintenant = Date.now()): Promise<Set<string>> {
+  if (!index && maintenant - echec < 15_000) return Promise.resolve(new Set())
   return (index ??= fetch('./audio/index.json')
-    .then(r => (r.ok ? r.json() : { fichiers: [] }))
+    .then(r => { if (!r.ok) throw new Error(String(r.status)); return r.json() })
     .then(j => new Set<string>(j.fichiers ?? []))
-    .catch(() => new Set<string>()))
+    .catch(() => { index = null; echec = maintenant; return new Set<string>() }))
 }
 
 async function urlMp3(texte: string, langue: 'fr' | 'nl'): Promise<string | null> {
