@@ -40,7 +40,7 @@
  * corrige ensuite le tableau avec « modifier » (ou « supprimer ») et marque les lignes avec « traiter » (avec clé).
  *
  * Liens courts et utilisateurs (sans clé eux aussi, limités) : « raccourcir » et « lien » pour les liens
- * ici.be/VF/z/G8T9, « profil » pour la progression d'un utilisateur (ici.be/VF/u/Olivia). Ils sont rangés
+ * ici.be/VF/z/G8T9, « profil » pour la progression d'un utilisateur (ici.be/VF/u/Emma). Ils sont rangés
  * dans un classeur à part, privé, créé au premier usage (« Woordjes — liens courts et utilisateurs ») :
  * ce tableau-ci est public et l'appli le télécharge en entier. Ces actions demandent une autorisation
  * de plus : après avoir collé ce code, exécuter une fois installer (▶) et accepter, puis redéployer.

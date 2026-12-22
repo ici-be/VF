@@ -1,4 +1,4 @@
-// L'utilisateur : un prénom, sans mot de passe (https://ici.be/VF/u/Olivia). Sa progression est gardée par le
+// L'utilisateur : un prénom, sans mot de passe (https://ici.be/VF/u/Emma). Sa progression est gardée par le
 // script du tableau (action « profil », dans un classeur privé à part) et suit le prénom d'un appareil à l'autre :
 // chaque appareil où ce prénom a été choisi en dernier envoie ses réponses et reprend celles des autres (pour
 // chaque mot, la plus récente l'emporte, comme le lien de transfert). Changer de prénom remplace la progression
@@ -12,12 +12,12 @@ export const nettoyerNom = (nom: string) => nom.replace(/\s+/g, ' ').trim().slic
 const cle = (nom: string) => nettoyerNom(nom).normalize('NFC').toLocaleLowerCase('fr')
 export const memeNom = (a: string, b: string) => cle(a) === cle(b)
 export const initiale = (nom: string) => [...nettoyerNom(nom)][0]?.toLocaleUpperCase('fr') ?? ''
-/** https://ici.be/VF/u/Olivia */
+/** https://ici.be/VF/u/Emma */
 export const lienUtilisateur = (nom: string, base = racine()) => `${base}u/${encodeURIComponent(nettoyerNom(nom))}`
 
 const PREFIXE = '#u='
 export const estUnUtilisateur = (hash: string) => hash.startsWith(PREFIXE)
-/** Le prénom d'une adresse « #u=Olivia » (venue de …/u/Olivia) ; vide s'il est illisible. */
+/** Le prénom d'une adresse « #u=Emma » (venue de …/u/Emma) ; vide s'il est illisible. */
 export function nomDuLien(hash: string): string {
   try {
     return nettoyerNom(decodeURIComponent(hash.slice(PREFIXE.length)))

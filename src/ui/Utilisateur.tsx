@@ -5,7 +5,7 @@ import { copierBientot } from '../lib/liens'
 import { dateCourte } from './Accueil'
 
 // Le bouton de l'utilisateur (son initiale, à côté du son sur l'accueil) et sa petite fenêtre : son lien
-// (ici.be/VF/u/Olivia) et le changement de prénom.
+// (ici.be/VF/u/Emma) et le changement de prénom.
 
 export function BoutonUtilisateur() {
   const [ouverte, setOuverte] = useState(false)

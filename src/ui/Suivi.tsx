@@ -112,7 +112,7 @@ export function Suivi({ voc, retour, reviser, nbDuJour }: Props) {
   const mascotte = (voc.matieres.map(m => apparence(m.nom).mascotte).find(Boolean) ?? 'renard') as Mascotte
   useEffect(() => { scrollTo(0, 0) }, [])
 
-  // avec un utilisateur, son lien (ici.be/VF/u/Olivia) ; sinon le lien de transfert, raccourci (ici.be/VF/z/G8T9)
+  // avec un utilisateur, son lien (ici.be/VF/u/Emma) ; sinon le lien de transfert, raccourci (ici.be/VF/z/G8T9)
   const nom = nomUtilisateur()
   const copier = async () => {
     const texte = nom ? Promise.resolve(lienUtilisateur(nom)) : lienTransfert().then(raccourcir)

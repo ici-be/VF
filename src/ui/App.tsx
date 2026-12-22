@@ -96,7 +96,7 @@ export function App() {
     setReglagesBruts(r => ({ ...r }))
   }) }, [])
   // les liens courts : …/z/G8T9 (devenu #z=G8T9) cache un permalien ou un lien de transfert, ouvert comme s'il
-  // avait été collé ; …/u/Olivia (devenu #u=Olivia) choisit l'utilisateur de cet appareil
+  // avait été collé ; …/u/Emma (devenu #u=Emma) choisit l'utilisateur de cet appareil
   useEffect(() => {
     const ouvrir = async () => {
       const hash = location.hash
