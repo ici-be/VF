@@ -9,6 +9,8 @@ import { choisirUtilisateur, demarrerSynchro, estUnUtilisateur, nomDuLien, nomUt
 import { aReviserAujourdhui } from '../lib/revision'
 import { surEchec } from '../lib/stockage'
 import { chargerDessins } from './Dessin'
+import { estPageParents, prenomParents } from '../lib/parents'
+import { Parents } from './Parents'
 import { Suivi } from './Suivi'
 import { NavBas, type Page } from './Navigation'
 import { aReviser, chargerReglages, enregistrerReglages, reglagesDuLien, type Reglages } from '../lib/reglages'
@@ -34,6 +36,8 @@ type Ecran =
   | { nom: 'liste'; vue: Vue | 'interro' }
   | { nom: 'jeu'; mots: Mot[]; cle: number }
   | { nom: 'suivi' }
+  /** la page des parents, avec le prénom de l'adresse (#parents=Emma) s'il y en a un */
+  | { nom: 'parents'; prenom: string; cle: number }
 
 /** Les erreurs des interros en classe (colonne « Raté ») rejoignent les mots « à revoir », seulement si un prénom est
  *  choisi sur l'appareil : quelqu'un qui ouvre l'appli par un lien partagé n'hérite pas des erreurs de l'élève. */
@@ -149,6 +153,19 @@ export function App() {
     return () => removeEventListener('hashchange', ouvrir)
   }, [])
 
+  // …/#parents ou …/#parents=Emma : la page des parents
+  useEffect(() => {
+    const ouvrir = () => {
+      if (!estPageParents(location.hash)) return
+      const prenom = prenomParents(location.hash)
+      history.replaceState(null, '', location.pathname + location.search)
+      setEcran({ nom: 'parents', prenom, cle: Date.now() })
+    }
+    ouvrir()
+    addEventListener('hashchange', ouvrir)
+    return () => removeEventListener('hashchange', ouvrir)
+  }, [])
+
   // le geste « retour » du téléphone (ou le bouton ← du navigateur) ramène à l'accueil au lieu
   // de quitter le site : hors de l'accueil, une entrée est ajoutée à l'historique ; le retour la
   // consomme. Revenu à l'accueil par un bouton de l'appli, on la retire pour ne pas la laisser traîner.
@@ -217,7 +234,10 @@ export function App() {
   const vue = (() => {
   switch (ecran.nom) {
     case 'suivi':
-      return <Suivi voc={voc} retour={() => setEcran({ nom: 'accueil' })} reviser={() => reviserAujourdhui()} nbDuJour={nbDuJour} />
+      return <Suivi voc={voc} retour={() => setEcran({ nom: 'accueil' })} reviser={() => reviserAujourdhui()} nbDuJour={nbDuJour}
+        parents={() => setEcran({ nom: 'parents', prenom: '', cle: Date.now() })} />
+    case 'parents':
+      return <Parents key={ecran.cle} voc={voc} prenom={ecran.prenom} retour={() => setEcran({ nom: 'accueil' })} />
     case 'seance':
       return (
         <Seance
@@ -263,7 +283,7 @@ export function App() {
   }
   })()
   // la barre d'onglets du téléphone : sur l'accueil, la liste des mots et le suivi (pas pendant un exercice)
-  const page: Page | null = ecran.nom === 'accueil' ? 'accueil' : ecran.nom === 'suivi' ? 'suivi'
+  const page: Page | null = ecran.nom === 'accueil' ? 'accueil' : ecran.nom === 'suivi' || ecran.nom === 'parents' ? 'suivi'
     : ecran.nom === 'liste' ? (ecran.vue === 'nouveaux' ? 'nouveaux' : 'mots') : null
   const aller = {
     accueil: () => setEcran({ nom: 'accueil' }), reviser: () => reviserAujourdhui(), suivi: () => setEcran({ nom: 'suivi' }),

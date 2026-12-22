@@ -1002,6 +1002,28 @@ canvas.confettis { position: fixed; inset: 0; width: 100vw; height: 100vh; point
 .date-interro input[type="date"] { width: auto; }
 .date-interro .lien { font-size: .9rem; }
 
+/* ---------- la page des parents ---------- */
+.vers-parents, .copier-parents { align-self: flex-start; display: inline-flex; align-items: center; gap: 8px; }
+.chercher-eleve { display: flex; flex-direction: column; gap: 6px; }
+.chercher-eleve label { font-weight: 700; }
+.chercher-eleve > div { display: flex; gap: 8px; max-width: 480px; }
+.chercher-eleve input { flex: 1; min-width: 0; padding: 10px 14px; border-radius: 10px; border: 2px solid var(--line); background: var(--panel); font-size: 1.1rem; }
+.chercher-eleve .go { padding: 10px 18px; font-size: 1rem; }
+.parents .bloc > h2 { margin-bottom: 2px; }
+.dernier-jour { margin: 0; font-size: 1.1rem; }
+.resultats-eleve { list-style: none; margin: 0; padding: 0; }
+.resultats-eleve li { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 14px; padding: 8px 0; border-top: 1px solid var(--line); }
+.resultats-eleve .quoi { flex: 1 1 14em; }
+.resultats-eleve .detail-resultats { color: var(--muted); font-size: .9rem; font-variant-numeric: tabular-nums; }
+.resultats-eleve .note { margin-left: auto; min-width: 4.4em; text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); }
+.resultats-eleve .note.bien { color: var(--ok); }
+.resultats-eleve .note.moyen { color: var(--mid); }
+.resultats-eleve .note.faible { color: var(--ko); }
+.jour-eleve { background: var(--panel); border: 1px solid var(--line); border-radius: var(--radius); padding: 10px 14px; }
+.jour-eleve summary { cursor: pointer; }
+.jour-eleve summary span { color: var(--muted); margin-left: 6px; font-size: .9rem; }
+.jour-eleve .resultats-eleve { margin-top: 8px; }
+
 /* suivi : le jour touché dans le calendrier */
 .calendrier button.jour { padding: 0; }
 .jour-choisi { margin: 6px 0 0; font-size: .88rem; color: var(--muted); }

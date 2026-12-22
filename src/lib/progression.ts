@@ -4,6 +4,7 @@
 // réponse donnée avant cette date ne fait pas monter : trois fois juste dans la
 // même soirée, ce n'est pas encore su.
 import { lire, ecrire } from './stockage'
+import { appareil } from './signalements'
 import type { Resultat } from './correction'
 import type { Mot } from './mots'
 
@@ -43,7 +44,8 @@ export function suivi(id: string): Suivi | undefined {
   return s
 }
 
-export function noter(id: string, resultat: Resultat, maintenant = Date.now()): Suivi {
+/** contexte : l'exercice et la matière, pour le détail montré aux parents (absent : la réponse compte sans détail). */
+export function noter(id: string, resultat: Resultat, maintenant = Date.now(), contexte?: { exercice: string; matiere: string }): Suivi {
   const s = { ...(suivi(id) ?? { boite: 0, vus: 0, justes: 0, dernier: 0, rates: 0 }) }
   s.vus++
   const du = estDu(s, maintenant)
@@ -56,6 +58,7 @@ export function noter(id: string, resultat: Resultat, maintenant = Date.now()): 
   tout()[id] = s
   ecrire('progression', tout())
   compterDansLeJournal(maintenant)
+  if (contexte) compterResultat(contexte.exercice, contexte.matiere, resultat, maintenant)
   changee()
   return s
 }
@@ -67,25 +70,56 @@ export const REPONSES_PAR_JOUR = 10
 const jour = (ms: number) => { const d = new Date(ms); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}` }
 let cacheJournal: Record<string, number> | null = null
 /** Les réponses données, jour par jour (AAAA-MM-JJ, heure locale). */
-export const journal = () => (cacheJournal ??= lire<Record<string, number>>('journal', {}))
+export const journal = () => (cacheJournal ??= separerJournal(lire<Record<string, number>>('journal', {})).journal)
 function compterDansLeJournal(maintenant: number) {
   const j = jour(maintenant)
   journal()[j] = (journal()[j] ?? 0) + 1
   ecrire('journal', journal())
 }
-const actif = (j: string) => (journal()[j] ?? 0) >= REPONSES_PAR_JOUR
+
+// Le détail pour les parents : combien de réponses justes, presque, fausses (ou de mots vus, au Défilement) par jour,
+// exercice et matière. Chaque appareil a ses propres compteurs (la fin de la clé) : réunis, ils s'additionnent.
+// Pour voyager (script du tableau, lien de transfert), ils sont mis dans le journal, que le script réunit clé par
+// clé en gardant le plus grand nombre : le script n'a pas à les connaître.
+export type ResultatCompte = Resultat | 'vu'
+const RESULTATS: ResultatCompte[] = ['juste', 'presque', 'faux', 'vu']
+let cacheResultats: Record<string, number> | null = null
+const resultats = () => (cacheResultats ??= lire<Record<string, number>>('resultats', {}))
+
+/** « 2026-12-22|qcm|NW Chemie|juste|1a2b3c4d » */
+export function lireCleResultat(cle: string): { jour: string; exercice: string; matiere: string; resultat: ResultatCompte } | null {
+  const [jour, exercice, matiere, r] = cle.split('|')
+  return RESULTATS.includes(r as ResultatCompte) ? { jour, exercice, matiere, resultat: r as ResultatCompte } : null
+}
+/** Le journal seul (un nombre par jour), et les compteurs détaillés qui voyagent avec lui. */
+export function separerJournal(tout: Record<string, number>): { journal: Record<string, number>; resultats: Record<string, number> } {
+  const e = Object.entries(tout)
+  return { journal: Object.fromEntries(e.filter(([k]) => !k.includes('|'))), resultats: Object.fromEntries(e.filter(([k]) => k.includes('|'))) }
+}
+function compterResultat(exercice: string, matiere: string, r: ResultatCompte, maintenant: number) {
+  const cle = [jour(maintenant), exercice, matiere.replace(/\|/g, ' '), r, appareil().slice(0, 8)].join('|')
+  resultats()[cle] = (resultats()[cle] ?? 0) + 1
+  ecrire('resultats', resultats())
+}
+/** Un mot vu sans réponse à noter (Défilement) : ne change rien à ce qui est su, mais les parents le voient. */
+export function compterVu(exercice: string, matiere: string, maintenant = Date.now()): void {
+  compterResultat(exercice, matiere, 'vu', maintenant)
+  changee()
+}
+
+const actif = (j: string, dans = journal()) => (dans[j] ?? 0) >= REPONSES_PAR_JOUR
 const veille = (ms: number) => ms - 86_400_000
 
 /** La série en cours : jours de révision d'affilée jusqu'à aujourd'hui (ou hier, si aujourd'hui n'est pas encore fait). */
-export function serieDeJours(maintenant = Date.now()): number {
-  let t = actif(jour(maintenant)) ? maintenant : veille(maintenant), n = 0
-  while (actif(jour(t))) { n++; t = veille(t) }
+export function serieDeJours(maintenant = Date.now(), dans = journal()): number {
+  let t = actif(jour(maintenant), dans) ? maintenant : veille(maintenant), n = 0
+  while (actif(jour(t), dans)) { n++; t = veille(t) }
   return n
 }
 
 /** La plus longue série jamais faite (elle débloque les récompenses, qui restent acquises). */
 export function recordDeJours(): number {
-  const jours = Object.keys(journal()).filter(actif).sort()
+  const jours = Object.keys(journal()).filter(j => actif(j)).sort()
   let record = 0, n = 0, avant = ''
   for (const j of jours) {
     n = avant && jour(veille(new Date(j + 'T12:00').getTime())) === avant ? n + 1 : 1
@@ -175,11 +209,12 @@ export function appliquerRates(mots: Mot[]): number {
 export function _reinitialiser(): void {
   cache = null
   cacheJournal = null
+  cacheResultats = null
 }
 
 /** Pour le transfert entre appareils : tout ce qui fait la progression, et sa fusion avec celle d'un autre appareil. */
 export interface Sauvegarde { progression: Record<string, Suivi>; journal: Record<string, number>; ratesInterro: string[] }
-export const sauvegarde = (): Sauvegarde => ({ progression: tout(), journal: journal(), ratesInterro: lire<string[]>('rates-interro', []) })
+export const sauvegarde = (): Sauvegarde => ({ progression: tout(), journal: { ...journal(), ...resultats() }, ratesInterro: lire<string[]>('rates-interro', []) })
 /**
  * Fusionne la progression d'un autre appareil : pour chaque mot, le suivi le plus récent l'emporte ;
  * le journal garde, pour chaque jour, le plus grand nombre de réponses. Renvoie le nombre de mots repris.
@@ -190,7 +225,10 @@ export function fusionner(s: Sauvegarde): number {
     const ici = suivi(id)
     if (!ici || autre.dernier > ici.dernier) { tout()[id] = autre; n++ }
   }
-  for (const [j, k] of Object.entries(s.journal ?? {})) journal()[j] = Math.max(journal()[j] ?? 0, k)
+  const autre = separerJournal(s.journal ?? {})
+  for (const [j, k] of Object.entries(autre.journal)) journal()[j] = Math.max(journal()[j] ?? 0, k)
+  for (const [c, k] of Object.entries(autre.resultats)) resultats()[c] = Math.max(resultats()[c] ?? 0, k)
+  ecrire('resultats', resultats())
   ecrire('progression', tout())
   ecrire('journal', journal())
   ecrire('rates-interro', [...new Set([...lire<string[]>('rates-interro', []), ...(s.ratesInterro ?? [])])])
@@ -200,7 +238,10 @@ export function fusionner(s: Sauvegarde): number {
 /** Remplace toute la progression de l'appareil (un autre utilisateur : la sienne, ou rien pour un prénom nouveau). */
 export function remplacer(s: Sauvegarde): void {
   cache = { ...(s.progression ?? {}) }
-  cacheJournal = { ...(s.journal ?? {}) }
+  const autre = separerJournal(s.journal ?? {})
+  cacheJournal = autre.journal
+  cacheResultats = autre.resultats
+  ecrire('resultats', cacheResultats)
   ecrire('progression', cache)
   ecrire('journal', cacheJournal)
   ecrire('rates-interro', s.ratesInterro ?? [])

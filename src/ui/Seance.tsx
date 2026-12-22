@@ -7,7 +7,7 @@ import { langueDe } from '../lib/apparence'
 import { IconeExercice } from './icones'
 import { cleCarte, question, reponse, type Carte } from '../lib/seance'
 import type { Resultat } from '../lib/correction'
-import { noter } from '../lib/progression'
+import { compterVu, noter } from '../lib/progression'
 import { precharger, taire } from '../lib/voix'
 import { confettis } from '../lib/confettis'
 import { verbe, TEMPS } from '../lib/conjugaison'
@@ -96,7 +96,7 @@ export function Seance({ serie, voc, reglages, setReglages, quitter, terminer }:
   // les cartes qui restaient dans la série ne comptent pas
   const arreter = () => {
     const carte = file[i]
-    if (carte && ex.id !== 'defilement' && !carte.reprise && !resultats.has(cleCarte(carte))) noter(carte.mot.id, annonce.current ?? 'faux')
+    if (carte && ex.id !== 'defilement' && !carte.reprise && !resultats.has(cleCarte(carte))) noter(carte.mot.id, annonce.current ?? 'faux', Date.now(), { exercice: ex.id, matiere: carte.mot.matiere })
     quitter()
   }
   // l'exercice de la carte (la révision du jour en mélange plusieurs), sinon celui des réglages
@@ -142,10 +142,11 @@ export function Seance({ serie, voc, reglages, setReglages, quitter, terminer }:
     if (r && !revisite()) {
       if (!annonce.current) compter(r)
       // la première réponse compte pour le score et la progression
-      if (!carte.reprise && !res.has(cleCarte(carte))) { res.set(cleCarte(carte), r); noter(carte.mot.id, r) }
+      if (!carte.reprise && !res.has(cleCarte(carte))) { res.set(cleCarte(carte), r); noter(carte.mot.id, r, Date.now(), { exercice: ex.id, matiere: carte.mot.matiere }) }
       // un mot raté revient une fois en fin de série
       if (r === 'faux' && !carte.reprise) nouvelleFile = [...file, { ...carte, reprise: true }]
     }
+    if (!r && !revisite()) compterVu(ex.id, carte.mot.matiere)
     annonce.current = null
     setResultats(res)
     setFile(nouvelleFile)

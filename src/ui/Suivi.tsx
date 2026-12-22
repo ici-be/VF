@@ -3,7 +3,7 @@ import { TROU, type Mot, type Vocabulaire } from '../lib/mots'
 import { journal, motsARevoir, recordDeJours, RECOMPENSES, REPONSES_PAR_JOUR, serieDeJours, suivi } from '../lib/progression'
 import { apparence } from '../lib/apparence'
 import { dateCourte, nomChapitre } from './Accueil'
-import { CircleCheck } from 'lucide-preact'
+import { CircleCheck, Users } from 'lucide-preact'
 import { NomMatiere } from './Matieres'
 import { lienTransfert } from '../lib/transfert'
 import { copierBientot, raccourcir } from '../lib/liens'
@@ -22,6 +22,8 @@ interface Props {
   /** « Réviser aujourd'hui » : la séance du jour */
   reviser: () => void
   nbDuJour: number
+  /** la page des parents */
+  parents: () => void
 }
 
 /** Ce qu'on suit : les mots et les questions, sans les formes conjuguées, les nombres ni les cartes fabriquées. */
@@ -56,9 +58,8 @@ const Su = ({ b }: { b: ReturnType<typeof bilan> }) => (
 const jourIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
 
 /** Les 5 dernières semaines, du lundi au dimanche : une case par jour, plus foncée selon le nombre de réponses. */
-function Calendrier() {
+export function Calendrier({ j = journal() }: { j?: Record<string, number> }) {
   const [choisi, setChoisi] = useState<string | null>(null)
-  const j = journal()
   const auj = new Date()
   // le lundi d'il y a quatre semaines : cinq semaines en tout, jusqu'à aujourd'hui
   const debut = new Date(auj)
@@ -119,7 +120,7 @@ function Recompense({ r, record, mascotte }: { r: typeof RECOMPENSES[number]; re
   )
 }
 
-export function Suivi({ voc, retour, reviser, nbDuJour }: Props) {
+export function Suivi({ voc, retour, reviser, nbDuJour, parents }: Props) {
   const [ouverte, setOuverte] = useState<string | null>(null)
   const [lien, setLien] = useState<{ etat: 'rien' | 'copie' | 'a-copier'; texte?: string }>({ etat: 'rien' })
   const serie = serieDeJours(), record = recordDeJours()
@@ -145,6 +146,8 @@ export function Suivi({ voc, retour, reviser, nbDuJour }: Props) {
       <p class="etat">{nom
         ? <>La progression de <b>{nom}</b> est enregistrée en ligne, à son prénom, pour la retrouver sur ses autres appareils.</>
         : 'Tout ce qui suit reste sur cet appareil : sans prénom choisi, la progression n’est envoyée nulle part.'}</p>
+
+      <button class="second vers-parents" onClick={parents}><Users size={17} strokeWidth={2} aria-hidden="true" /> Parents : voir les résultats d’un enfant</button>
 
       <section class="bloc">
         <h2>Régularité</h2>

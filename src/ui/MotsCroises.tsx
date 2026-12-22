@@ -77,7 +77,7 @@ function Partie({ grille, reglages, quitter, rejouer }: { grille: Grille<Mot> } 
         const moi = ++lecture.current
         parler(nlComplet(m.donnee), langueDe(m.donnee)).then(() => { if (moi === lecture.current) parler(m.donnee.fr, 'fr') })
       }
-      noter(m.donnee.id, cases(m).some(k => aides.has(k)) ? 'presque' : 'juste')
+      noter(m.donnee.id, cases(m).some(k => aides.has(k)) ? 'presque' : 'juste', Date.now(), { exercice: 'motscroises', matiere: m.donnee.matiere })
     }
     if (fini && !solution) confettis()
   }, [trouves.length])
@@ -153,7 +153,7 @@ function Partie({ grille, reglages, quitter, rejouer }: { grille: Grille<Mot> } 
 
   const montrerSolution = () => {
     setAvantSolution(new Set(grille.mots.filter(trouve)))
-    for (const m of grille.mots) if (!trouve(m)) noter(m.donnee.id, 'faux')
+    for (const m of grille.mots) if (!trouve(m)) noter(m.donnee.id, 'faux', Date.now(), { exercice: 'motscroises', matiere: m.donnee.matiere })
     setSolution(true)
     setSaisie(Object.fromEntries(grille.mots.flatMap(m => cases(m).map((k, i) => [k, m.lettres[i]]))))
   }

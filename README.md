@@ -121,6 +121,12 @@ ne vont dans le tableau.
   matière et par chapitre, erreurs qui reviennent, et le **lien de transfert** pour réunir la
   progression de deux appareils (rien ne passe par le tableau ; pour chaque mot, la plus récente
   l'emporte).
+- **Parents** (bouton en haut de Suivi, ou l'adresse `https://ici.be/VF/#parents`) : taper le prénom de l'enfant
+  montre sa dernière utilisation, ses exercices avec leurs résultats (7 jours, 30 jours ou tout, puis jour par jour)
+  et ce qui reste à revoir. Rien n'est modifié et l'appareil du parent ne change pas d'utilisateur. Il faut que
+  l'enfant ait choisi ce prénom sur ses appareils. Pas de mot de passe : qui connaît le prénom voit la page. Le
+  lien `…/#parents=Emma` l'ouvre directement. Les compteurs par exercice voyagent dans le journal de la
+  progression (`src/lib/progression.ts`), sans changement au script du tableau.
 - **Récompenses** : une surprise de mascotte de plus à 3, 7, 14 et 30 jours de révision d'affilée
   (confettis, feu d'artifice, couronne, arc-en-ciel de trèfles), annoncée sur l'accueil et acquise
   pour de bon.

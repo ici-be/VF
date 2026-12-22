@@ -88,7 +88,7 @@ describe('accueil et suivi', () => {
     expect(racine.querySelector('.date-interro')).not.toBeNull()
   })
   it('le suivi dit ce qui est envoyé, selon qu’un prénom est choisi', () => {
-    const page = () => <Suivi voc={voc} retour={() => {}} reviser={() => {}} nbDuJour={0} />
+    const page = () => <Suivi voc={voc} retour={() => {}} reviser={() => {}} nbDuJour={0} parents={() => {}} />
     monter(page())
     expect(racine.textContent).toContain('n’est envoyée nulle part')
     act(() => render(null, racine))
