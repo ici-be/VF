@@ -980,6 +980,32 @@ canvas.confettis { position: fixed; inset: 0; width: 100vw; height: 100vh; point
 .wv-opdracht .uitleg-fr { font-size: .95rem; }
 .wv-pool .wv-stuk.wv-begin { border-color: var(--accent); background: var(--accent-bg, var(--panel)); }
 
+/* téléphone : les matières en grille compacte (trois par ligne), pour voir l'exercice plus tôt */
+@media (max-width: 560px) {
+  .matieres { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .matiere-choix { align-items: center; gap: 4px; padding: 7px 4px; text-align: center; }
+  .matiere-choix .noms b { font-size: .78rem; line-height: 1.2; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+  .matiere-choix .noms span { display: none; }
+  .ajout { top: 4px; right: 4px; }
+}
+
+/* « Réviser aujourd'hui » sur l'accueil, là où l'en-tête n'a pas son bouton (mêmes écrans que .nav-bas) */
+.jour-accueil { display: none; }
+@media (max-width: 699px), (display-mode: standalone), (display-mode: window-controls-overlay) {
+  .jour-accueil { display: flex; justify-content: center; }
+  .jour-accueil .n { font-weight: 400; font-size: .95rem; }
+  .accueil.a-reviser .reprendre .go.lancer:not(:disabled) { background: var(--panel); color: var(--accent); border: 2px solid var(--accent); box-shadow: none; }
+  .accueil.a-reviser .reprendre .go.lancer .fleche { background: var(--accent-bg); }
+}
+
+/* la date de l'interro, sous les pages du chapitre */
+.date-interro input[type="date"] { width: auto; }
+.date-interro .lien { font-size: .9rem; }
+
+/* suivi : le jour touché dans le calendrier */
+.calendrier button.jour { padding: 0; }
+.jour-choisi { margin: 6px 0 0; font-size: .88rem; color: var(--muted); }
+
 /* ---------- Bronnen (Ad fontes!) : la source, les étapes faites, la question en cours ---------- */
 .bron-kaart { width: 100%; box-sizing: border-box; position: relative; border: 2px solid var(--line); border-left: 6px solid var(--accent); border-radius: var(--radius); background: var(--panel-2); padding: 14px 16px 10px; text-align: left; }
 .bron-kaart .phrase { margin: 0 0 6px; text-align: left; }

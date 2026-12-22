@@ -57,6 +57,7 @@ const jourIso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padS
 
 /** Les 5 dernières semaines, du lundi au dimanche : une case par jour, plus foncée selon le nombre de réponses. */
 function Calendrier() {
+  const [choisi, setChoisi] = useState<string | null>(null)
   const j = journal()
   const auj = new Date()
   // le lundi d'il y a quatre semaines : cinq semaines en tout, jusqu'à aujourd'hui
@@ -66,14 +67,30 @@ function Calendrier() {
   const jours: Date[] = []
   for (let d = new Date(debut); d <= auj; d.setDate(d.getDate() + 1)) jours.push(new Date(d))
   const niveau = (n: number) => (n === 0 ? 0 : n < REPONSES_PAR_JOUR ? 1 : n < 40 ? 2 : 3)
+  const dire = (d: Date) => `${d.toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long' })} : ${nombre(j[jourIso(d)] ?? 0, 'réponse')}`
+  // au clavier, un seul arrêt (le jour choisi, ou aujourd'hui), puis les flèches
+  const actif = choisi ?? jourIso(auj)
+  const bouger = (e: KeyboardEvent) => {
+    const pas = { ArrowRight: 1, ArrowLeft: -1, ArrowDown: 7, ArrowUp: -7 }[e.key]
+    const d = pas && jours[jours.findIndex(x => jourIso(x) === actif) + pas]
+    if (!pas) return
+    e.preventDefault()
+    if (!d) return
+    setChoisi(jourIso(d))
+    ;(e.currentTarget as HTMLElement).querySelector<HTMLElement>(`[data-jour="${jourIso(d)}"]`)?.focus()
+  }
+  const jourChoisi = jours.find(d => jourIso(d) === choisi)
   return (
-    <div class="calendrier">
-      {['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(x => <span class="entete-jour">{x}</span>)}
+    <div>
+    <div class="calendrier" role="group" aria-label="Les cinq dernières semaines" onKeyDown={bouger}>
+      {['L', 'M', 'M', 'J', 'V', 'S', 'D'].map(x => <span class="entete-jour" aria-hidden="true">{x}</span>)}
       {jours.map(d => {
         const n = j[jourIso(d)] ?? 0
-        return <span class={`jour n${niveau(n)} ${jourIso(d) === jourIso(auj) ? 'aujourdhui' : ''}`}
-          title={`${d.toLocaleDateString('fr-BE', { weekday: 'long', day: 'numeric', month: 'long' })} : ${nombre(n, 'réponse')}`} />
+        return <button type="button" class={`jour n${niveau(n)} ${jourIso(d) === jourIso(auj) ? 'aujourdhui' : ''}`} data-jour={jourIso(d)}
+          tabIndex={jourIso(d) === actif ? 0 : -1} title={dire(d)} aria-label={dire(d)} onClick={() => setChoisi(jourIso(d))} />
       })}
+    </div>
+    {jourChoisi && <p class="jour-choisi" role="status">{dire(jourChoisi)}</p>}
     </div>
   )
 }

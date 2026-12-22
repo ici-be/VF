@@ -1,0 +1,110 @@
+// @vitest-environment happy-dom
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { render } from 'preact'
+import { act } from 'preact/test-utils'
+import { Fin } from '../src/ui/Fin'
+import { Suivi } from '../src/ui/Suivi'
+import { Seance, type Bilan } from '../src/ui/Seance'
+import { Accueil } from '../src/ui/Accueil'
+import { chargerReglages, type Reglages } from '../src/lib/reglages'
+import { _reinitialiser, suivi } from '../src/lib/progression'
+import { ecrire, surEchec } from '../src/lib/stockage'
+import type { Carte } from '../src/lib/seance'
+import type { Mot, Vocabulaire } from '../src/lib/mots'
+
+const mot = (nl: string, fr: string): Mot => ({ id: nl, matiere: 'NW Biologie', chapitre: '1', nl, det: '', fr, definition: '', exemple: '', remarque: '' })
+const mots = [mot('boom', 'arbre'), mot('vis', 'poisson'), mot('zee', 'mer'), mot('blad', 'feuille')]
+const voc: Vocabulaire = { misAJour: 0, matieres: [{ nom: 'NW Biologie', chapitres: ['1', '2'], mots }, { nom: 'Religion', chapitres: ['1'], mots: [{ ...mot('autel', 'table'), matiere: 'Religion' }] }] }
+const reglages = (p: Partial<Reglages> = {}): Reglages => ({ ...chargerReglages(voc), voix: false, ...p })
+let racine: HTMLElement
+const monter = (v: preact.ComponentChild) => act(() => render(v, racine))
+const boutons = () => [...racine.querySelectorAll('button')]
+const bouton = (t: string | RegExp) => boutons().find(b => (typeof t === 'string' ? b.textContent!.includes(t) : t.test(b.textContent!)))
+
+beforeEach(() => {
+  localStorage.clear(); _reinitialiser()
+  racine = document.body.appendChild(document.createElement('div'))
+  vi.stubGlobal('fetch', () => Promise.reject(new Error('pas de réseau')))
+  window.scrollTo = () => {}
+})
+afterEach(() => { act(() => render(null, racine)); racine.remove(); vi.unstubAllGlobals(); surEchec(() => {}) })
+
+describe('fin de série', () => {
+  const serie: Carte[] = [{ mot: mots[0], sens: 'nl-fr', exercice: 'qcm' }]
+  const bilan: Bilan = { serie, juste: 0, presque: 0, faux: 1, aRevoir: [mots[0]], notee: true, meilleurCombo: 0 }
+  it('révision du jour : son nom, la suite, et les ratées gardent leur exercice', () => {
+    const rejouer = vi.fn()
+    monter(<Fin bilan={bilan} reglages={reglages({ exercice: 'motscroises' })} rejouer={rejouer} accueil={() => {}} duJour={5} />)
+    expect(racine.textContent).toContain('Révision du jour · 1 carte')
+    expect(racine.textContent).not.toContain('Mots croisés')
+    expect(bouton('Nouvelle série')).toBeUndefined()
+    act(() => bouton('Revoir la carte ratée')!.click())
+    expect(rejouer.mock.calls[0][0][0]).toMatchObject({ exercice: 'qcm', reprise: false })
+    act(() => bouton('Continuer la révision · 5 cartes')!.click())
+    expect(rejouer).toHaveBeenLastCalledWith()
+  })
+  it('révision du jour finie : pas de nouvelle série ; série ordinaire : comme avant', () => {
+    monter(<Fin bilan={bilan} reglages={reglages()} rejouer={() => {}} accueil={() => {}} duJour={0} />)
+    expect(bouton(/Continuer|Nouvelle série/)).toBeUndefined()
+    monter(<Fin bilan={bilan} reglages={reglages()} rejouer={() => {}} accueil={() => {}} />)
+    expect(bouton('Nouvelle série')).toBeDefined()
+    expect(racine.textContent).toContain('QCM · 1 mot')
+  })
+})
+
+describe('séance', () => {
+  it('un QCM raté : noté une fois, reposé en fin de série, puis le bilan', () => {
+    const terminer = vi.fn()
+    monter(<Seance serie={[{ mot: mots[0], sens: 'nl-fr', exercice: 'qcm' }]} voc={voc} reglages={reglages()} setReglages={() => {}} quitter={() => {}} terminer={terminer} />)
+    const faux = () => [...racine.querySelectorAll<HTMLButtonElement>('.choix button')].find(b => !b.textContent!.includes('arbre'))!
+    act(() => faux().click())
+    act(() => bouton('Suivant')!.click())
+    expect(suivi('boom')).toMatchObject({ rates: 1, vus: 1, boite: 0 })
+    expect(racine.textContent).toContain('2 / 2')
+    act(() => faux().click())
+    act(() => bouton('Suivant')!.click())
+    expect(suivi('boom')!.vus).toBe(1)
+    expect(terminer.mock.calls[0][0]).toMatchObject({ faux: 1, juste: 0 })
+  })
+})
+
+describe('accueil et suivi', () => {
+  const accueil = (r: Reglages, p = {}) => <Accueil voc={voc} chargement={{ etat: 'ok' }} actualiser={() => {}} reglages={r} setReglages={() => {}}
+    lancer={() => {}} liste={() => {}} suivi={() => {}} reviserAujourdhui={() => {}} nbDuJour={0} {...p} />
+  it('les onglets des exercices au clavier', () => {
+    monter(accueil(reglages()))
+    const onglets = () => [...racine.querySelectorAll<HTMLElement>('[role=tab]')]
+    expect(onglets()[0].getAttribute('aria-selected')).toBe('true')
+    act(() => { onglets()[0].dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowLeft', bubbles: true })) })
+    expect(onglets().at(-1)!.getAttribute('aria-selected')).toBe('true')
+    expect(onglets().map(o => o.tabIndex).filter(t => t === 0)).toHaveLength(1)
+  })
+  it('« Réviser aujourd’hui » seulement s’il y a de quoi ; la date d’interro si un seul chapitre est choisi', () => {
+    monter(accueil(reglages()))
+    expect(racine.querySelector('.jour-accueil')).toBeNull()
+    expect(racine.querySelector('.date-interro')).toBeNull()
+    monter(accueil(reglages({ chapitres: ['NW Biologie␟1'] }), { nbDuJour: 3 }))
+    expect(racine.querySelector('.jour-accueil')!.textContent).toContain('3 cartes')
+    expect(racine.querySelector('.date-interro')).not.toBeNull()
+  })
+  it('le suivi dit ce qui est envoyé, selon qu’un prénom est choisi', () => {
+    const page = () => <Suivi voc={voc} retour={() => {}} reviser={() => {}} nbDuJour={0} />
+    monter(page())
+    expect(racine.textContent).toContain('n’est envoyée nulle part')
+    act(() => render(null, racine))
+    ecrire('utilisateur', 'Emma')
+    monter(page())
+    expect(racine.textContent).not.toContain('nulle part')
+    expect(racine.textContent).toContain('enregistrée en ligne')
+  })
+})
+
+describe('stockage plein', () => {
+  it('prévient au lieu de perdre la progression en silence', () => {
+    const dit = vi.fn()
+    surEchec(dit)
+    vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => { throw new Error('QuotaExceededError') } })
+    ecrire('progression', {})
+    expect(dit).toHaveBeenCalledWith('progression')
+  })
+})

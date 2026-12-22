@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { contenu, type Vocabulaire } from '../lib/mots'
 import { NavHaut } from './Navigation'
 import {
-  EXERCICES, aReviser, bornesPages, chapitreSeul, cleChapitre, exercice, lienReglages, motsChoisis, SEP, tailleSerie,
+  EXERCICES, aReviser, bornesPages, chapitreSeul, cleChapitre, exercice, motsChoisis, SEP, tailleSerie,
   type ExerciceId, type Ordre, type Reglages, type Sens,
 } from '../lib/reglages'
 import type { Chargement } from './App'
@@ -13,13 +13,16 @@ import { confettis } from '../lib/confettis'
 import { SURPRISES, interrompre, surprendre } from '../lib/surprises'
 import type { Vue } from './Liste'
 import { nombre } from '../lib/texte'
-import { copierBientot, raccourcir } from '../lib/liens'
+import { interroDe } from '../lib/interro'
 import { BoutonUtilisateur } from './Utilisateur'
 import { TEMPS } from '../lib/conjugaison'
 import { IconeExercice } from './icones'
-import { ArrowRight, Check, CloudOff, Link, Play, Volume2, VolumeX } from 'lucide-preact'
+import { ArrowRight, CalendarCheck, CloudOff, Play, Volume2, VolumeX } from 'lucide-preact'
+import { ChoixMatieres } from './ChoixMatieres'
+import { DateInterro, Pages } from './ChapitreSeul'
+import { CopierLien } from './CopierLien'
 import { Scene } from './Scene'
-import { sauter, svgBuste } from '../lib/mascottes'
+import { sauter } from '../lib/mascottes'
 import { Logo, MotExemple } from './Marque'
 
 export { nomChapitre } from './Matieres'
@@ -50,62 +53,6 @@ const ORDRES: { id: Ordre; nom: string; aide: string }[] = [
   { id: 'hasard', nom: 'Au hasard', aide: 'Des mots tirés au hasard' },
   { id: 'tableau', nom: 'Dans l’ordre', aide: 'Dans l’ordre du tableau' },
 ]
-
-/** Les pages du chapitre choisi sur lesquelles porte l'exercice : « Pages [5] à [12] ». */
-function Pages({ cle, bornes, r, maj, n, unite }: {
-  cle: string
-  bornes: [number, number]
-  r: Reglages
-  maj: (p: Partial<Reglages>) => void
-  n: number
-  unite: string
-}) {
-  const [min, max] = bornes
-  const [de, a] = r.pages[cle] ?? bornes
-  const limite = !!r.pages[cle]
-  const changer = (i: 0 | 1, champ: HTMLInputElement) => {
-    const p: [number, number] = [de, a]
-    p[i] = Math.min(max, Math.max(min, Math.round(Number(champ.value)) || bornes[i]))
-    if (p[0] > p[1]) p.reverse()
-    champ.value = String(p[i])   // une page hors du chapitre est ramenée dans ses bornes
-    const pages = { ...r.pages }
-    // tout le chapitre : rien à retenir
-    if (p[0] <= min && p[1] >= max) delete pages[cle]
-    else pages[cle] = p
-    maj({ pages })
-  }
-  return (
-    <div class={`pages-chapitre ${limite ? 'limite' : ''}`}>
-      <label for="page-de">Pages</label>
-      <input id="page-de" type="number" inputMode="numeric" min={min} max={max} value={de} onChange={e => changer(0, e.target as HTMLInputElement)} aria-label="Première page" />
-      <span>à</span>
-      <input type="number" inputMode="numeric" min={min} max={max} value={a} onChange={e => changer(1, e.target as HTMLInputElement)} aria-label="Dernière page" />
-      {limite
-        ? <button class="lien" onClick={() => { const pages = { ...r.pages }; delete pages[cle]; maj({ pages }) }}>tout le chapitre (p. {min}–{max})</button>
-        : <span class="astuce-pages">tout le chapitre</span>}
-      {limite && <span class="astuce-pages">{nombre(n, unite)}</span>}
-    </div>
-  )
-}
-
-/** Une petite icône discrète : copie le permalien de ces réglages. */
-function CopierLien({ r }: { r: Reglages }) {
-  const [copie, setCopie] = useState(false)
-  const copier = async () => {
-    // le lien court (ici.be/VF/z/G8T9), ou le long si le script du tableau n'est pas joignable
-    const lien = raccourcir(lienReglages(r))
-    if (await copierBientot(lien)) {
-      setCopie(true)
-      setTimeout(() => setCopie(false), 2000)
-    } else prompt('Copier le lien :', await lien)
-  }
-  return (
-    <button class={`copier-lien ${copie ? 'copie' : ''}`} onClick={copier} title={copie ? 'Lien copié' : 'Copier le lien vers ces réglages (matière, chapitres, pages, exercice…)'} aria-label="Copier le lien vers ces réglages">
-      {copie ? <Check size={15} strokeWidth={2.4} /> : <Link size={15} strokeWidth={2} />}
-      {copie && <span>Lien copié</span>}
-    </button>
-  )
-}
 
 /** Ce qu'on compte : « mot », « question », « calcul »… */
 const uniteDe = (ex: ReturnType<typeof exercice>) => ex.unite ?? (ex.surQuestions ? 'question' : 'mot')
@@ -177,7 +124,15 @@ export function Accueil({ voc, chargement, actualiser, reglages: r, setReglages,
     && proposes.some(e => (e.nederlands && m.mots.some(x => x.verbe || x.getal !== undefined)) || e.pourMatiere?.test(m.nom)))
   const [ongletChoisi, setOnglet] = useState<Onglet | null>(null)
   const ongletActif = onglets.find(o => o.id === ongletChoisi) ?? onglets.find(o => o.exercices.includes(ex)) ?? onglets[0]
-  // les mots et les questions de cours ratés (à l'appli ou à une interro en classe)
+  // les onglets au clavier : ← → (et Début, Fin) passent de l'un à l'autre
+  const auClavier = (e: KeyboardEvent) => {
+    const i = onglets.indexOf(ongletActif), n = onglets.length
+    const vers = { ArrowRight: (i + 1) % n, ArrowLeft: (i + n - 1) % n, Home: 0, End: n - 1 }[e.key]
+    if (vers === undefined) return
+    e.preventDefault()
+    setOnglet(onglets[vers].id)
+    document.getElementById(`onglet-${onglets[vers].id}`)?.focus()
+  }
   // une récompense gagnée (série de jours) : annoncée une fois, avec des confettis et la surprise jouée
   const [nouvelle, setNouvelle] = useState<typeof RECOMPENSES[number] | null>(null)
   useEffect(() => {
@@ -247,9 +202,10 @@ export function Accueil({ voc, chargement, actualiser, reglages: r, setReglages,
                 <button class="puce" aria-pressed={coches.length === 0} onClick={() => tousChapitres(m.nom)}>Tous</button>
                 {m.chapitres.map(c => {
                   const cle = cleChapitre(m.nom, c)
+                  const interro = interroDe(cle)
                   return (
                     <button class="puce" aria-pressed={coches.includes(cle)} onClick={() => basculerChapitre(cle)}>
-                      {nomChapitre(c)} <span class="n">{contenu(m).filter(x => x.chapitre === c).length}</span>
+                      {nomChapitre(c)} {interro && <span class="tag-interro" title="Date de l’interro">{interro.date.slice(8)}/{interro.date.slice(5, 7)}</span>} <span class="n">{contenu(m).filter(x => x.chapitre === c).length}</span>
                     </button>
                   )
                 })}
@@ -262,6 +218,7 @@ export function Accueil({ voc, chargement, actualiser, reglages: r, setReglages,
                 </div>
               )}
               {seul?.matiere === m.nom && bornes && <Pages cle={seul.cle} bornes={bornes} r={r} maj={maj} n={dispo} unite={unite} />}
+              {seul?.matiere === m.nom && <DateInterro key={seul.cle} cle={seul.cle} pages={r.pages[seul.cle]} change={() => maj({})} />}
             </div>
           )
         })}
@@ -329,7 +286,7 @@ export function Accueil({ voc, chargement, actualiser, reglages: r, setReglages,
   )
 
   return (
-    <main class="page accueil">
+    <main class={`page accueil ${nbDuJour > 0 ? 'a-reviser' : ''}`}>
       <div class="haut">
       <header class="entete">
         <Logo />
@@ -364,6 +321,12 @@ export function Accueil({ voc, chargement, actualiser, reglages: r, setReglages,
           <button class="icone" onClick={() => setNouvelle(null)} aria-label="Fermer">✕</button>
         </div>
       )}
+      {/* téléphone : la révision du jour est l'action principale tant qu'il en reste (sur ordinateur, elle est dans l'en-tête) */}
+      {nbDuJour > 0 && (
+        <button class="go jour-accueil" onClick={reviserAujourdhui}>
+          <CalendarCheck size={20} strokeWidth={2} aria-hidden="true" />Réviser aujourd’hui <span class="n">{nombre(nbDuJour, 'carte')}</span>
+        </button>
+      )}
       <section class="reprendre" aria-label="Exercice choisi">
         <Scene matieres={r.matieres} />
         <Scene matieres={r.matieres} petit />
@@ -391,27 +354,7 @@ export function Accueil({ voc, chargement, actualiser, reglages: r, setReglages,
         <div class="col-choix">
       <section class="bloc">
         <h2>Matière <span class="indice-titre">+ pour en réviser plusieurs</span></h2>
-        <div class="matieres">
-          {/* les matières en néerlandais (immersion) d'abord, puis celles données en français */}
-          {[...voc.matieres].sort((a, b) => Number(langueMatiere(a.nom) === 'fr') - Number(langueMatiere(b.nom) === 'fr')).map(m => {
-            const a = apparence(m.nom)
-            const choisie = r.matieres.includes(m.nom)
-            return (
-              <div class={`matiere ${choisie ? 'choisie' : ''} ${a.mascotte ? `teinte-${a.mascotte}` : ''}`} data-matiere={m.nom}>
-                <button class="matiere-choix" aria-pressed={choisie} onClick={() => choisirMatiere(m.nom)}>
-                  {a.mascotte
-                    ? <span class="medaillon" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svgBuste(a.mascotte) }} />
-                    : <span class="ico" aria-hidden="true">{a.icone}</span>}
-                  <span class="noms"><b>{a.titre}</b><span>{a.fr}</span></span>
-                  <span class="n">{contenu(m).filter(x => !x.genere).length}</span>
-                </button>
-                {!choisie
-                  ? <button class="ajout" onClick={() => ajouterMatiere(m.nom)} title="Ajouter aux matières choisies" aria-label={`Ajouter ${a.titre} aux matières choisies`}>+</button>
-                  : r.matieres.length > 1 && <button class="ajout" onClick={() => retirerMatiere(m.nom)} title="Retirer" aria-label={`Retirer ${a.titre}`}>−</button>}
-              </div>
-            )
-          })}
-        </div>
+        <ChoixMatieres voc={voc} choisies={r.matieres} choisir={choisirMatiere} ajouter={ajouterMatiere} retirer={retirerMatiere} />
         <p class="astuce gauche astuce-matiere">Un clic choisit la matière. <b>+</b> pour réviser plusieurs matières ensemble.</p>
       </section>
       {!large && blocChapitres}
@@ -419,9 +362,9 @@ export function Accueil({ voc, chargement, actualiser, reglages: r, setReglages,
         <div class="col-exercice">
       <section class="bloc">
         <h2>Exercice</h2>
-        <div class="onglets" role="tablist" aria-label="Familles d'exercices">
+        <div class="onglets" role="tablist" aria-label="Familles d'exercices" onKeyDown={auClavier}>
           {onglets.map(o => (
-            <button role="tab" class="onglet" aria-selected={o === ongletActif} onClick={() => setOnglet(o.id)}>
+            <button role="tab" id={`onglet-${o.id}`} class="onglet" aria-selected={o === ongletActif} aria-controls="exercices" tabIndex={o === ongletActif ? 0 : -1} onClick={() => setOnglet(o.id)}>
               {o.id === 'special'
                 ? <><span class="long">Spécial{avecSpeciaux.length === 1 && ` ${apparence(avecSpeciaux[0].nom).titre}`}</span><span class="court">Spécial</span></>
                 : <><span class="long">{o.nom}</span><span class="court">{o.court}</span></>}
@@ -429,7 +372,7 @@ export function Accueil({ voc, chargement, actualiser, reglages: r, setReglages,
             </button>
           ))}
         </div>
-        <div class="tuiles" role="tabpanel">
+        <div class="tuiles" role="tabpanel" id="exercices" aria-labelledby={`onglet-${ongletActif.id}`}>
           {ongletActif.exercices.map(e => {
             const n = aReviser(voc, r, e).length
             return (

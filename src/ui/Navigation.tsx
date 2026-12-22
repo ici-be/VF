@@ -37,6 +37,9 @@ export function NavHaut({ voc, aller, nbDuJour }: { voc: Vocabulaire; aller: All
     })
     arrondir()
     document.fonts?.ready.then(arrondir)
+    // la fenêtre élargie, la tablette tournée : les liens cachés jusque-là avaient une largeur nulle
+    addEventListener('resize', arrondir)
+    return () => removeEventListener('resize', arrondir)
   }, [nouveaux, nbDuJour])
   return (
     <nav class="nav-haut" aria-label="Pages" ref={nav}>

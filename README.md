@@ -113,6 +113,9 @@ ne vont dans le tableau.
   vingtaine de cartes au plus. Chaque carte a son exercice : questions de cours, définitions
   (matières en français), QCM puis Écrit quand le mot est mieux connu (néerlandais). Un mot ne monte de boîte que si
   sa date de révision est arrivée : « su » demande trois bonnes réponses à des jours différents.
+- **Interro le…** (accueil, sous les pages, quand un seul chapitre est choisi) : avec la date d'une interro,
+  « Réviser aujourd'hui » fait découvrir chaque jour une part du chapitre (ou des pages choisies) jusqu'à
+  l'avant-veille, et redonne le reste quand sa date de révision arrive. La date reste sur l'appareil.
 - **Suivi** (bouton de l'accueil) : régularité (série de jours, record, calendrier des cinq
   dernières semaines ; un jour compte à partir de 10 réponses), récompenses, ce qui est su par
   matière et par chapitre, erreurs qui reviennent, et le **lien de transfert** pour réunir la
@@ -215,7 +218,7 @@ La progression et les réglages sont enregistrés sur chaque appareil séparéme
 ```sh
 npm install
 npm run dev      # appli sur http://localhost:5173, rechargée à chaque modification
-npm test         # tests (correction des réponses, lecture du tableau)
+npm test         # tests (correction, tableau, écrans) ; GitHub les lance aussi sur chaque branche
 npm run build    # version finale dans dist/
 ```
 
@@ -251,7 +254,7 @@ Les mots sont lus par des voix belges (edge-tts : `nl-BE-DenaNeural`, `fr-BE-Cha
 préparées en mp3 par `outils/voix.py` dans `public/audio/`. Depuis octobre 2026, le serveur
 de voix de Microsoft refuse les serveurs de GitHub (erreur 403) : le script est lancé sur
 l'ordinateur avant chaque commit, et les nouvelles voix partent avec le push. GitHub essaie
-encore toutes les heures (au cas où Microsoft les accepterait de nouveau) ; un échec ne bloque
+encore une fois par jour (au cas où Microsoft les accepterait de nouveau) ; un échec ne bloque
 pas la publication. En attendant sa voix, un mot est lu par la voix du navigateur. Pour changer de voix : `VOIX` et `VITESSE` dans
 `outils/voix.py` **et** dans `src/lib/voix.ts` (le test `tests/voix.test.ts` vérifie
 qu'ils calculent les mêmes noms de fichiers).
