@@ -119,7 +119,8 @@ const CLASSE = { juste: 'ok', presque: 'presque', faux: 'ko' }
 
 // Ce que montre un champ après correction : la réponse tapée si elle est juste, sinon la
 // correction écrite dans le champ même (lettres en trop barrées, attendu en vert).
-function ChampCorrige({ tape, champ, attendu }: {
+function ChampCorrige({ langue, tape, champ, attendu }: {
+  langue: 'fr' | 'nl'
   tape: string
   champ: CorrectionListe['champs'][number]
   /** l'élément à montrer dans un champ faux ou vide (un de ceux qui manquent) */
@@ -129,7 +130,7 @@ function ChampCorrige({ tape, champ, attendu }: {
   if (champ.resultat === 'presque' && champ.element) {
     // la variante (« Stille Oceaan / Grote Oceaan ») que l'élève visait
     const variantes = champ.element.split(/\s*\/\s*/)
-    const v = variantes.find(x => corriger(tape, x, 'nl').resultat !== 'faux') ?? variantes[0]
+    const v = variantes.find(x => corriger(tape, x, langue).resultat !== 'faux') ?? variantes[0]
     return (
       <span class="champ-corrige lettres-diff" aria-label={`Ta réponse : ${tape}. Attendu : ${v}`}>
         {differences(tape.trim(), v).map(seg => <span class={seg.etat}>{seg.texte}</span>)}
@@ -161,7 +162,7 @@ function Enumeration({ langue, elements, nombre, pause, lire, suivant, annoncer 
 
   const valider = (abandon = false) => {
     if (c) { suivant(c.resultat); return }
-    const res = corrigerListe(abandon ? textes.map(() => '') : textes, elements)
+    const res = corrigerListe(abandon ? textes.map(() => '') : textes, elements, langue)
     setC(res)
     annoncer(res.resultat)
     lire()
@@ -190,7 +191,7 @@ function Enumeration({ langue, elements, nombre, pause, lire, suivant, annoncer 
           <label class={c ? CLASSE[c.champs[i].resultat] : ''}>
             <span class="k">{i + 1}</span>
             {c
-              ? <ChampCorrige tape={t} champ={c.champs[i]} attendu={places[i]} />
+              ? <ChampCorrige langue={langue} tape={t} champ={c.champs[i]} attendu={places[i]} />
               : <input
                   ref={el => { champs.current[i] = el }} value={t} lang={langue}
                   autocomplete="off" autocapitalize="off" spellcheck={false} aria-label={`Réponse ${i + 1}`}

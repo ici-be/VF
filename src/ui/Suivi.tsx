@@ -14,7 +14,7 @@ import { nombre } from '../lib/texte'
 
 // La page de suivi (pour les parents, et pour l'élève) : la régularité, les récompenses, ce qui est su
 // par matière et par chapitre, les erreurs qui reviennent, et le lien pour changer d'appareil.
-// Tout vient de cet appareil : rien n'est envoyé nulle part.
+// Tout est calculé sur cet appareil ; avec un prénom, la progression est aussi gardée dans le classeur privé (utilisateur.ts).
 
 interface Props {
   voc: Vocabulaire
@@ -125,7 +125,9 @@ export function Suivi({ voc, retour, reviser, nbDuJour }: Props) {
         <button class="icone" onClick={retour} aria-label="Retour au menu">←</button>
         <h1>Suivi</h1>
       </header>
-      <p class="etat">Tout ce qui suit vient de cet appareil : rien n’est envoyé nulle part.</p>
+      <p class="etat">{nom
+        ? <>La progression de <b>{nom}</b> est enregistrée en ligne, à son prénom, pour la retrouver sur ses autres appareils.</>
+        : 'Tout ce qui suit reste sur cet appareil : sans prénom choisi, la progression n’est envoyée nulle part.'}</p>
 
       <section class="bloc">
         <h2>Régularité</h2>

@@ -100,8 +100,8 @@ sur le reste du chapitre, pour des interros blanches. Elles vont dans l'onglet �
 
 Les **erreurs de l'élève** vont dans la colonne **Raté** (ce qu'il avait écrit, « — » s'il n'a
 rien écrit ; la même colonne existe pour les mots d'une interro de vocabulaire, avec Interro).
-À l'ouverture, l'appli compte chaque erreur comme une réponse fausse du jour de l'interro (une
-seule fois par appareil ; si la question a été réussie dans l'appli depuis, rien ne change) :
+À l'ouverture, si un prénom est choisi sur l'appareil, l'appli compte chaque erreur comme une réponse
+fausse du jour de l'interro (une seule fois par appareil ; si la question a été réussie dans l'appli depuis, rien ne change) :
 elle apparaît dans **À revoir**, qui montre les mots et les questions de cours, avec ce que
 l'élève avait écrit, et un bouton pour s'entraîner sur les questions ratées. Ni nom ni note
 ne vont dans le tableau.

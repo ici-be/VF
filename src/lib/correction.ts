@@ -149,24 +149,24 @@ export interface CorrectionListe {
  * n'importe quel élément, dans n'importe quel ordre, mais chacun une seule fois. Juste si
  * tous les champs sont justes, presque si la moitié au moins est trouvée.
  */
-export function corrigerListe(reponses: string[], elements: string[]): CorrectionListe {
+export function corrigerListe(reponses: string[], elements: string[], langue: 'fr' | 'nl'): CorrectionListe {
   const champs: CorrectionListe['champs'] = reponses.map(() => ({ resultat: 'faux', message: '' }))
   const pris = new Set<number>()
   // d'abord les réponses exactes, puis les « presque » parmi les éléments restants
   for (const voulu of ['juste', 'presque'] as const) {
     reponses.forEach((r, i) => {
       if (champs[i].element !== undefined || !r.trim()) return
-      const k = elements.findIndex((e, j) => !pris.has(j) && corriger(r, e, 'nl').resultat === voulu)
+      const k = elements.findIndex((e, j) => !pris.has(j) && corriger(r, e, langue).resultat === voulu)
       if (k < 0) return
       pris.add(k)
-      champs[i] = { ...corriger(r, elements[k], 'nl'), element: elements[k] }
+      champs[i] = { ...corriger(r, elements[k], langue), element: elements[k] }
     })
   }
   reponses.forEach((r, i) => {
     if (champs[i].element !== undefined) return
     if (!r.trim()) champs[i] = { resultat: 'faux', message: 'Pas de réponse.' }
     // un élément déjà donné dans un autre champ
-    else if (elements.some(e => corriger(r, e, 'nl').resultat !== 'faux')) champs[i] = { resultat: 'faux', message: 'Déjà donné.' }
+    else if (elements.some(e => corriger(r, e, langue).resultat !== 'faux')) champs[i] = { resultat: 'faux', message: 'Déjà donné.' }
   })
   const trouves = champs.filter(c => c.resultat !== 'faux').length
   const resultat: Resultat = champs.every(c => c.resultat === 'juste') ? 'juste' : trouves * 2 >= reponses.length ? 'presque' : 'faux'

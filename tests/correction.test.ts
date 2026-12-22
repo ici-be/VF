@@ -100,28 +100,31 @@ describe('différences lettre à lettre (dictée)', () => {
 describe('énumérations', () => {
   const toles = ['Titel', 'Oriëntatie', 'Legende', 'Schaal']
   it('accepte les éléments dans n’importe quel ordre, avec la tolérance de l’écrit', () => {
-    const c = corrigerListe(['schaal', 'de legende', 'Titel', 'orientatie'], toles)
+    const c = corrigerListe(['schaal', 'de legende', 'Titel', 'orientatie'], toles, 'nl')
     expect(c.champs.map(x => x.resultat)).toEqual(['juste', 'juste', 'juste', 'presque'])
     expect(c.resultat).toBe('presque')
     expect(c.manquants).toEqual([])
-    expect(corrigerListe(['Schaal', 'Legende', 'Titel', 'Oriëntatie'], toles).resultat).toBe('juste')
+    expect(corrigerListe(['Schaal', 'Legende', 'Titel', 'Oriëntatie'], toles, 'nl').resultat).toBe('juste')
   })
   it('ne compte pas deux fois le même élément, et dit ce qui manque', () => {
-    const c = corrigerListe(['Titel', 'titel', '', 'kleur'], toles)
+    const c = corrigerListe(['Titel', 'titel', '', 'kleur'], toles, 'nl')
     expect(c.champs.map(x => x.message)).toEqual(['', 'Déjà donné.', 'Pas de réponse.', ''])
     expect(c.resultat).toBe('faux')
     expect(c.manquants).toEqual(['Oriëntatie', 'Legende', 'Schaal'])
   })
   it('« Noem drie » parmi plus d’éléments, avec des variantes', () => {
     const oceanen = ['Atlantische Oceaan', 'Stille Oceaan / Grote Oceaan', 'Indische Oceaan', 'Noordelijke IJszee', 'Zuidelijke IJszee']
-    const c = corrigerListe(['grote oceaan', 'Indische Oceaan', 'Zuidelijke IJszee'], oceanen)
+    const c = corrigerListe(['grote oceaan', 'Indische Oceaan', 'Zuidelijke IJszee'], oceanen, 'nl')
     expect(c.resultat).toBe('juste')
     expect(c.champs[0].element).toBe('Stille Oceaan / Grote Oceaan')
     expect(c.manquants).toEqual(['Atlantische Oceaan', 'Noordelijke IJszee'])
   })
   it('« presque » quand au moins la moitié est trouvée', () => {
-    expect(corrigerListe(['Titel', 'Schaal', 'x', 'y'], toles).resultat).toBe('presque')
-    expect(corrigerListe(['Titel', 'x', 'y', 'z'], toles).resultat).toBe('faux')
+    expect(corrigerListe(['Titel', 'Schaal', 'x', 'y'], toles, 'nl').resultat).toBe('presque')
+    expect(corrigerListe(['Titel', 'x', 'y', 'z'], toles, 'nl').resultat).toBe('faux')
+  })
+  it('en français, l’article ne compte pas', () => {
+    expect(corrigerListe(['foi', 'la charité', 'l’espérance'], ['la foi', 'charité', 'espérance'], 'fr').resultat).toBe('juste')
   })
 })
 

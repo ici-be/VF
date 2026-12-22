@@ -5,7 +5,7 @@ import { glossaire } from '../lib/glossaire'
 import { surveillerEnvois } from '../lib/signalements'
 import { estUnTransfert, importerTransfert } from '../lib/transfert'
 import { deplier, estUnRaccourci } from '../lib/liens'
-import { choisirUtilisateur, demarrerSynchro, estUnUtilisateur, nomDuLien } from '../lib/utilisateur'
+import { choisirUtilisateur, demarrerSynchro, estUnUtilisateur, nomDuLien, nomUtilisateur } from '../lib/utilisateur'
 import { aReviserAujourdhui } from '../lib/revision'
 import { Suivi } from './Suivi'
 import { NavBas, type Page } from './Navigation'
@@ -26,15 +26,17 @@ export type Chargement =
 
 type Ecran =
   | { nom: 'accueil' }
-  | { nom: 'seance'; serie: Carte[]; cle: number }
-  | { nom: 'fin'; bilan: Bilan }
+  /** jour : la séance « Réviser aujourd'hui » (chaque carte a son exercice) */
+  | { nom: 'seance'; serie: Carte[]; cle: number; jour?: boolean }
+  | { nom: 'fin'; bilan: Bilan; jour?: boolean }
   | { nom: 'liste'; vue: Vue | 'interro' }
   | { nom: 'jeu'; mots: Mot[]; cle: number }
   | { nom: 'suivi' }
 
-/** Les erreurs des interros en classe (colonne « Raté ») rejoignent les mots « à revoir ». */
+/** Les erreurs des interros en classe (colonne « Raté ») rejoignent les mots « à revoir », seulement si un prénom est
+ *  choisi sur l'appareil : quelqu'un qui ouvre l'appli par un lien partagé n'hérite pas des erreurs de l'élève. */
 function avecRates(voc: Vocabulaire | null): Vocabulaire | null {
-  if (voc) appliquerRates(voc.matieres.flatMap(m => [...m.mots, ...(m.questions ?? [])]))
+  if (voc && nomUtilisateur()) appliquerRates(voc.matieres.flatMap(m => [...m.mots, ...(m.questions ?? [])]))
   return voc
 }
 
@@ -87,7 +89,12 @@ export function App() {
 
   // l'utilisateur (prénom) : sa progression part vers le tableau et revient des autres appareils ;
   // ce qui arrive d'ailleurs est aussitôt montré
-  useEffect(() => { demarrerSynchro(() => setReglagesBruts(r => ({ ...r }))) }, [])
+  const vocActuel = useRef(voc)
+  vocActuel.current = voc
+  useEffect(() => { demarrerSynchro(() => {
+    avecRates(vocActuel.current)   // un prénom vient peut-être d'être choisi
+    setReglagesBruts(r => ({ ...r }))
+  }) }, [])
   // les liens courts : …/z/G8T9 (devenu #z=G8T9) cache un permalien ou un lien de transfert, ouvert comme s'il
   // avait été collé ; …/u/Olivia (devenu #u=Olivia) choisit l'utilisateur de cet appareil
   useEffect(() => {
@@ -187,12 +194,12 @@ export function App() {
 
   // « Réviser aujourd'hui » : la séance du jour, toutes matières confondues
   const nbDuJour = aReviserAujourdhui(voc).length
-  const reviserAujourdhui = () => setEcran({ nom: 'seance', serie: aReviserAujourdhui(voc), cle: Date.now() })
+  const reviserAujourdhui = (serie?: Carte[]) => setEcran({ nom: 'seance', serie: serie ?? aReviserAujourdhui(voc), cle: Date.now(), jour: true })
 
   const vue = (() => {
   switch (ecran.nom) {
     case 'suivi':
-      return <Suivi voc={voc} retour={() => setEcran({ nom: 'accueil' })} reviser={reviserAujourdhui} nbDuJour={nbDuJour} />
+      return <Suivi voc={voc} retour={() => setEcran({ nom: 'accueil' })} reviser={() => reviserAujourdhui()} nbDuJour={nbDuJour} />
     case 'seance':
       return (
         <Seance
@@ -202,7 +209,7 @@ export function App() {
           reglages={reglages}
           setReglages={setReglages}
           quitter={() => setEcran({ nom: 'accueil' })}
-          terminer={bilan => setEcran({ nom: 'fin', bilan })}
+          terminer={bilan => setEcran({ nom: 'fin', bilan, jour: ecran.jour })}
         />
       )
     case 'jeu':
@@ -212,7 +219,8 @@ export function App() {
         <Fin
           bilan={ecran.bilan}
           reglages={reglages}
-          rejouer={lancer}
+          rejouer={ecran.jour ? reviserAujourdhui : lancer}
+          duJour={ecran.jour ? nbDuJour : undefined}
           accueil={() => setEcran({ nom: 'accueil' })}
         />
       )
@@ -230,7 +238,7 @@ export function App() {
           lancer={() => lancer()}
           liste={(vue: Vue | 'interro') => setEcran({ nom: 'liste', vue })}
           suivi={() => setEcran({ nom: 'suivi' })}
-          reviserAujourdhui={reviserAujourdhui}
+          reviserAujourdhui={() => reviserAujourdhui()}
           nbDuJour={nbDuJour}
         />
       )
@@ -240,7 +248,7 @@ export function App() {
   const page: Page | null = ecran.nom === 'accueil' ? 'accueil' : ecran.nom === 'suivi' ? 'suivi'
     : ecran.nom === 'liste' ? (ecran.vue === 'nouveaux' ? 'nouveaux' : 'mots') : null
   const aller = {
-    accueil: () => setEcran({ nom: 'accueil' }), reviser: reviserAujourdhui, suivi: () => setEcran({ nom: 'suivi' }),
+    accueil: () => setEcran({ nom: 'accueil' }), reviser: () => reviserAujourdhui(), suivi: () => setEcran({ nom: 'suivi' }),
     nouveaux: () => setEcran({ nom: 'liste', vue: 'nouveaux' }), mots: () => setEcran({ nom: 'liste', vue: 'tous' }),
   }
   return <>
