@@ -53,5 +53,6 @@ export default defineConfig({
       },
     }),
   ],
-  test: { environment: 'node' },
+  // certains tests tirent des milliers de questions : 5 s ne suffisent pas toujours sur une machine chargée
+  test: { environment: 'node', testTimeout: 20_000 },
 })

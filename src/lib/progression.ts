@@ -1,6 +1,8 @@
 // Suivi de chaque mot (système de Leitner) : une bonne réponse fait monter le
 // mot d'une boîte, une erreur le renvoie à la première. Plus la boîte est
-// haute, plus le mot est su et plus on attend avant de le reproposer.
+// haute, plus le mot est su et plus on attend avant de le reproposer. Une bonne
+// réponse donnée avant cette date ne fait pas monter : trois fois juste dans la
+// même soirée, ce n'est pas encore su.
 import { lire, ecrire } from './stockage'
 import type { Resultat } from './correction'
 import type { Mot } from './mots'
@@ -11,12 +13,18 @@ export interface Suivi {
   justes: number
   dernier: number      // date de la dernière réponse (ms)
   rates: number        // nombre de réponses fausses
+  depuis?: number      // début de l'attente en cours (ms) : dernier changement de boîte ; absent (ancien suivi) = dernier
   dernierRate?: number // date de la dernière réponse fausse (ms)
 }
 
 /** Jours d'attente avant de revoir un mot, selon sa boîte (pour la séance du jour). */
 export const INTERVALLES = [0, 1, 2, 4, 8, 16]
 const JOUR = 86_400_000
+
+const minuit = (ms: number) => new Date(ms).setHours(0, 0, 0, 0)
+/** La date de révision est-elle arrivée ? En jours du calendrier : appris hier soir, à revoir dès aujourd'hui. */
+export const estDu = (s: Suivi, maintenant = Date.now()) =>
+  Math.round((minuit(maintenant) - minuit(s.depuis ?? s.dernier)) / JOUR) >= INTERVALLES[s.boite]
 
 let cache: Record<string, Suivi> | null = null
 // prévenu à chaque réponse (et erreur d'interro) : la progression de l'utilisateur part vers le tableau (utilisateur.ts)
@@ -38,9 +46,12 @@ export function suivi(id: string): Suivi | undefined {
 export function noter(id: string, resultat: Resultat, maintenant = Date.now()): Suivi {
   const s = { ...(suivi(id) ?? { boite: 0, vus: 0, justes: 0, dernier: 0, rates: 0 }) }
   s.vus++
-  if (resultat === 'juste') { s.justes++; s.boite = Math.min(5, s.boite + 1) }
-  else if (resultat === 'presque') { s.justes++ }      // ni monté ni descendu
-  else { s.boite = 0; s.rates++; s.dernierRate = maintenant }
+  const du = estDu(s, maintenant)
+  // avant la date : l'attente en cours continue, sans repartir de zéro
+  s.depuis ??= s.dernier
+  if (resultat === 'juste') { s.justes++; if (du) { s.boite = Math.min(5, s.boite + 1); s.depuis = maintenant } }
+  else if (resultat === 'presque') { s.justes++; if (du) s.depuis = maintenant }      // ni monté ni descendu
+  else { s.boite = 0; s.rates++; s.dernierRate = s.depuis = maintenant }
   s.dernier = maintenant
   tout()[id] = s
   ecrire('progression', tout())
@@ -101,11 +112,10 @@ export const debloquee = (surprise: string) => {
 export function fragilite(id: string, maintenant = Date.now()): number {
   const s = suivi(id)
   if (!s) return 1.5
-  const enRetard = maintenant - s.dernier > INTERVALLES[s.boite] * JOUR
-  return s.boite + (enRetard ? 0 : 3)
+  return s.boite + (estDu(s, maintenant) ? 0 : 3)
 }
 
-/** Ce qui est su d'un mot : 0 (jamais réussi) … 1 (su : 3 bonnes réponses sans erreur depuis). */
+/** Ce qui est su d'un mot : 0 (jamais réussi) … 1 (su : 3 bonnes réponses espacées, sans erreur depuis). */
 export const maitrise = (id: string) => Math.min(3, suivi(id)?.boite ?? 0) / 3
 
 export const RECEMMENT = 30 * JOUR
@@ -149,7 +159,7 @@ export function appliquerRates(mots: Mot[]): number {
     s.vus++
     s.rates++
     s.dernierRate = Math.max(s.dernierRate ?? 0, date)
-    if (s.dernier < date) { s.boite = 0; s.dernier = date }
+    if (s.dernier < date) { s.boite = 0; s.dernier = s.depuis = date }
     tout()[m.id] = s
     n++
   }

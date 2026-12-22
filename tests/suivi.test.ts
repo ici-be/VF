@@ -64,4 +64,15 @@ describe('journal, séries et récompenses', () => {
     expect(cartes.map(c => c.mot.nl).sort()).toEqual(['Wat is een eeuw?', 'autel', 'eeuw', 'jaar'])
     expect(Object.fromEntries(cartes.map(c => [c.mot.nl, c.exercice]))).toEqual({ eeuw: 'qcm', jaar: 'qcm', 'Wat is een eeuw?': 'questions', autel: 'definitions' })
   })
+  it('révision du jour : une erreur rattrapée aujourd’hui attend demain ; un mot mieux connu s’écrit', () => {
+    const lundi = midi('2026-10-12')
+    const voc: Vocabulaire = { misAJour: 0, matieres: [{ nom: 'HW Geschiedenis', chapitres: ['1'], mots: [mot('eeuw')] }] }
+    noter('eeuw', 'faux', lundi)
+    expect(aReviserAujourdhui(voc, lundi)).toHaveLength(1)
+    noter('eeuw', 'juste', lundi + 1000)
+    expect(aReviserAujourdhui(voc, lundi + 2000)).toHaveLength(0)
+    expect(aReviserAujourdhui(voc, lundi + JOUR).map(c => c.exercice)).toEqual(['qcm'])
+    noter('eeuw', 'juste', lundi + JOUR)
+    expect(aReviserAujourdhui(voc, lundi + 3 * JOUR).map(c => c.exercice)).toEqual(['ecrit'])
+  })
 })

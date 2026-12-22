@@ -111,7 +111,8 @@ ne vont dans le tableau.
 - **Réviser aujourd'hui** (bouton de l'accueil) : une séance courte, toutes matières confondues, avec
   les erreurs récentes puis ce dont la date de révision est arrivée (boîtes de Leitner), une
   vingtaine de cartes au plus. Chaque carte a son exercice : questions de cours, définitions
-  (matières en français), QCM (néerlandais).
+  (matières en français), QCM puis Écrit quand le mot est mieux connu (néerlandais). Un mot ne monte de boîte que si
+  sa date de révision est arrivée : « su » demande trois bonnes réponses à des jours différents.
 - **Suivi** (bouton de l'accueil) : régularité (série de jours, record, calendrier des cinq
   dernières semaines ; un jour compte à partir de 10 réponses), récompenses, ce qui est su par
   matière et par chapitre, erreurs qui reviennent, et le **lien de transfert** pour réunir la

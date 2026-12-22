@@ -20,7 +20,7 @@ describe('mots à revoir', () => {
     noter('dier', 'faux', t0 + 5 * JOUR)                       // raté plus récemment
     noter('plant', 'faux', t0); noter('plant', 'juste', t0 + JOUR)   // raté puis réussi une fois : boîte 1
     noter('boom', 'faux', t0)
-    for (let i = 1; i <= 3; i++) noter('boom', 'juste', t0 + i * JOUR) // rattrapé : plus à revoir
+    for (const j of [0, 1, 3]) noter('boom', 'juste', t0 + j * JOUR) // rattrapé : plus à revoir
     noter('vis', 'juste', t0)                                  // jamais raté
     expect(motsARevoir(mots, 30, t0 + 6 * JOUR).map(x => x.mot.nl)).toEqual(['dier', 'aap', 'plant'])
     noter('aap', 'faux', t0 + JOUR)                            // aap : 2 échecs, passe devant dier
@@ -52,14 +52,48 @@ describe('erreurs des interros en classe', () => {
     expect(motsARevoir(mots, 30, jour('2026-10-11')).map(x => x.mot.nl)).toEqual(['eeuw'])
   })
   it('ce que l’élève a réussi depuis l’interro garde la main', () => {
-    for (let i = 0; i < 4; i++) noter('eeuw', 'juste', jour('2026-10-06') + i)
+    for (const d of ['2026-10-06', '2026-10-07', '2026-10-09']) noter('eeuw', 'juste', jour(d))
     appliquerRates([rate('eeuw', '2026-10-05')])
-    expect(suivi('eeuw')).toMatchObject({ boite: 4, rates: 1 })
+    expect(suivi('eeuw')).toMatchObject({ boite: 3, rates: 1 })
     expect(motsARevoir([mot('eeuw')], 30, jour('2026-10-11'))).toHaveLength(0)
   })
   it('un mot su avant l’interro, raté à l’interro, redevient à revoir', () => {
-    for (let i = 0; i < 4; i++) noter('eeuw', 'juste', jour('2026-10-01') + i)
+    for (const d of ['2026-10-01', '2026-10-02', '2026-10-04']) noter('eeuw', 'juste', jour(d))
+    expect(suivi('eeuw')!.boite).toBe(3)
     appliquerRates([rate('eeuw', '2026-10-05')])
     expect(suivi('eeuw')!.boite).toBe(0)
+  })
+})
+
+describe('espacement des révisions', () => {
+  beforeEach(() => {
+    const m = new Map<string, string>()
+    globalThis.localStorage = { getItem: (k: string) => m.get(k) ?? null, setItem: (k: string, v: string) => void m.set(k, v) } as Storage
+    _reinitialiser()
+  })
+  const a = (d: string, h = 12) => new Date(2026, 9, Number(d), h).getTime()
+  it('plusieurs bonnes réponses le même jour ne montent que d’une boîte', () => {
+    for (let h = 10; h < 15; h++) noter('zee', 'juste', a('5', h))
+    expect(suivi('zee')).toMatchObject({ boite: 1, justes: 5 })
+  })
+  it('le lendemain, même moins de 24 h après, la date est arrivée', () => {
+    noter('zee', 'juste', a('5', 21))
+    noter('zee', 'juste', a('6', 8))
+    expect(suivi('zee')!.boite).toBe(2)
+  })
+  it('réviser en avance ne repousse pas la date', () => {
+    noter('zee', 'juste', a('5')); noter('zee', 'juste', a('6'))   // boîte 2 : deux jours d’attente
+    noter('zee', 'juste', a('7'))
+    expect(suivi('zee')!.boite).toBe(2)
+    noter('zee', 'juste', a('8'))
+    expect(suivi('zee')!.boite).toBe(3)
+  })
+  it('un suivi enregistré avant « depuis » compte à partir de sa dernière réponse', () => {
+    noter('zee', 'juste', a('5'))
+    delete suivi('zee')!.depuis
+    noter('zee', 'juste', a('5', 18))
+    expect(suivi('zee')!.boite).toBe(1)
+    noter('zee', 'juste', a('6'))
+    expect(suivi('zee')!.boite).toBe(2)
   })
 })

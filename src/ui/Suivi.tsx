@@ -27,7 +27,7 @@ interface Props {
 /** Ce qu'on suit : les mots et les questions, sans les formes conjuguées, les nombres ni les cartes fabriquées. */
 const suivis = (mots: Mot[]) => mots.filter(m => !m.verbe && m.getal === undefined && !m.genere)
 
-/** su (3 bonnes réponses sans erreur depuis), en cours (déjà vu), jamais vu */
+/** su (3 bonnes réponses espacées, sans erreur depuis), en cours (déjà vu), jamais vu */
 function bilan(mots: Mot[]) {
   let su = 0, enCours = 0
   for (const m of mots) {
@@ -147,7 +147,7 @@ export function Suivi({ voc, retour, reviser, nbDuJour }: Props) {
 
       <section class="bloc">
         <h2>Par matière</h2>
-        <p class="legende-suivi"><span><span class="pastille su" /> su (3 bonnes réponses d’affilée)</span> <span><span class="pastille en-cours" /> en cours</span> <span><span class="pastille jamais" /> jamais vu</span></p>
+        <p class="legende-suivi"><span><span class="pastille su" /> su (3 bonnes réponses, à des jours différents)</span> <span><span class="pastille en-cours" /> en cours</span> <span><span class="pastille jamais" /> jamais vu</span></p>
         <table class="table-suivi">
           <thead><tr><th>Matière</th><th>Où on en est</th><th>Su</th><th>À revoir</th></tr></thead>
           <tbody>
