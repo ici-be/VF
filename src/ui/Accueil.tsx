@@ -28,6 +28,7 @@ import { Logo, MotExemple } from './Marque'
 export { nomChapitre } from './Matieres'
 import { nomChapitre, NomsMatieres } from './Matieres'
 import { leconsDe } from '../lib/lecons'
+import { CasterLecon, Telecommande } from './Telecommande'
 
 // les exercices les plus utiles d'abord ; les jeux, de/het et l'oral à part ; le reste (propre à une matière) dans « Spécial »
 const REVISER: ExerciceId[] = ['defilement', 'qcm', 'ecrit', 'definitions', 'questions', 'trous', 'dictee']
@@ -215,6 +216,8 @@ export function Accueil({ voc, chargement, actualiser, reglages: r, setReglages,
                   {leconsDe(m.nom).map(l => (
                     <a class="lecon" href={l.url}><Play size={16} aria-hidden="true" /> Leçon animée <span class="n">{nomChapitre(l.chapitre)} · p. {l.pages}</span></a>
                   ))}
+                  {leconsDe(m.nom).map(l => <CasterLecon key={l.url} url={l.url} />)}
+                  <Telecommande />
                 </div>
               )}
               {seul?.matiere === m.nom && bornes && <Pages cle={seul.cle} bornes={bornes} r={r} maj={maj} n={dispo} unite={unite} />}

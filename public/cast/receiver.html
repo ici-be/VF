@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Woordjes — leçon sur la TV</title>
+<!-- Récepteur Google Cast (appli enregistrée dans la console Cast). Il ne fait qu'afficher une leçon animée
+     du même site et relayer les touches de la télécommande (le téléphone, via src/lib/cast.ts). -->
+<script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"></script>
+<style>
+  html, body { margin: 0; height: 100%; background: #000; overflow: hidden; }
+  #lecon { position: fixed; inset: 0; width: 100%; height: 100%; border: 0; }
+  #attente { position: fixed; inset: 0; display: grid; place-items: center; color: #ece8dc;
+    font: 600 2.4rem system-ui, sans-serif; background: #1d2b27; }
+  #attente.cache { display: none; }
+</style>
+</head>
+<body>
+<div id="attente">Woordjes</div>
+<iframe id="lecon" title="Leçon animée" allow="autoplay; fullscreen"></iframe>
+<script>
+  // Le même espace que la leçon : seules ses pages sont acceptées (pas d'adresse étrangère).
+  const LECONS = new URL('../lecons/', location.href).href;
+  const NS = 'urn:x-cast:com.woordjes.lecon';
+  const lecon = document.getElementById('lecon');
+  const attente = document.getElementById('attente');
+
+  function charger(url) {
+    const adresse = new URL(url, location.href).href;
+    if (!adresse.startsWith(LECONS)) return;
+    attente.classList.add('cache');
+    lecon.src = adresse;
+  }
+
+  // Une touche de la télécommande = la même touche que sur le clavier : la leçon écoute le document.
+  function touche(e) {
+    const doc = lecon.contentDocument;
+    if (!doc || !lecon.contentWindow) return;
+    doc.dispatchEvent(new lecon.contentWindow.KeyboardEvent('keydown', {
+      key: e.key, code: e.code || '', shiftKey: !!e.shift, bubbles: true, cancelable: true,
+    }));
+  }
+
+  const ctx = cast.framework.CastReceiverContext.getInstance();
+  ctx.addCustomMessageListener(NS, ev => {
+    const m = ev.data || {};
+    if (m.type === 'load') charger(m.url);
+    else if (m.type === 'key') touche(m);
+  });
+  ctx.start();
+</script>
+</body>
+</html>
