@@ -5,6 +5,10 @@ import { apparence } from '../lib/apparence'
 import { dateCourte, nomChapitre } from './Accueil'
 import { CircleCheck, Users } from 'lucide-preact'
 import { NomMatiere } from './Matieres'
+import { Cadre } from './Cadre'
+import type { Aller } from './Navigation'
+import { useLarge } from '../lib/ecran'
+import type { Reglages } from '../lib/reglages'
 import { lienTransfert } from '../lib/transfert'
 import { copierBientot, raccourcir } from '../lib/liens'
 import { lienUtilisateur, nomUtilisateur } from '../lib/utilisateur'
@@ -19,9 +23,9 @@ import { bilanDe, suivis, type BilanMots } from '../lib/bilan'
 
 interface Props {
   voc: Vocabulaire
-  retour: () => void
-  /** « Réviser aujourd'hui » : la séance du jour */
-  reviser: () => void
+  reglages: Reglages
+  setReglages: (r: Reglages) => void
+  aller: Aller
   nbDuJour: number
   /** la page des parents */
   parents: () => void
@@ -106,7 +110,8 @@ function Recompense({ r, record, mascotte }: { r: typeof RECOMPENSES[number]; re
   )
 }
 
-export function Suivi({ voc, retour, reviser, nbDuJour, parents }: Props) {
+export function Suivi({ voc, reglages, setReglages, aller, nbDuJour, parents }: Props) {
+  const large = useLarge()
   const [ouverte, setOuverte] = useState<string | null>(null)
   const [lien, setLien] = useState<{ etat: 'rien' | 'copie' | 'a-copier'; texte?: string }>({ etat: 'rien' })
   const serie = serieDeJours(), record = recordDeJours()
@@ -123,10 +128,16 @@ export function Suivi({ voc, retour, reviser, nbDuJour, parents }: Props) {
     setLien({ etat: (await copierBientot(texte)) ? 'copie' : 'a-copier', texte: await texte })
   }
 
-  return (
-    <main class="page suivi">
+  // ordinateur : une matière choisie à gauche ouvre ses chapitres dans le tableau « Par matière »
+  const montrer = (nom: string) => {
+    setOuverte(nom)
+    setTimeout(() => document.querySelector(`[data-suivi="${CSS.escape(nom)}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'center' }))
+  }
+  const Page = large ? 'div' : 'main'
+  const contenuPage = (
+    <Page class="page suivi">
       <header class="entete">
-        <button class="icone" onClick={retour} aria-label="Retour au menu">←</button>
+        {!large && <button class="icone" onClick={aller.accueil} aria-label="Retour au menu">←</button>}
         <h1>Suivi</h1>
       </header>
       <p class="etat">{nom
@@ -142,7 +153,7 @@ export function Suivi({ voc, retour, reviser, nbDuJour, parents }: Props) {
           <Calendrier />
         </div>
         <p class="astuce gauche">Un jour compte à partir de {REPONSES_PAR_JOUR} réponses. Plus la case est foncée, plus il y a eu de réponses.</p>
-        {nbDuJour > 0 && <button class="go" onClick={reviser}>Réviser aujourd’hui · {nombre(nbDuJour, 'carte')} ▶</button>}
+        {nbDuJour > 0 && <button class="go" onClick={aller.reviser}>Réviser aujourd’hui · {nombre(nbDuJour, 'carte')} ▶</button>}
       </section>
 
       <section class="bloc">
@@ -164,7 +175,7 @@ export function Suivi({ voc, retour, reviser, nbDuJour, parents }: Props) {
               const ouvert = ouverte === mat.nom
               return (
                 <>
-                  <tr class="ligne-matiere" onClick={() => setOuverte(ouvert ? null : mat.nom)}>
+                  <tr class="ligne-matiere" data-suivi={mat.nom} onClick={() => setOuverte(ouvert ? null : mat.nom)}>
                     <td><button class="lien" aria-expanded={ouvert}><svg class="chevron" viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" /></svg> <NomMatiere nom={mat.nom} /></button></td>
                     <td><Barre b={b} /></td>
                     <Su b={b} />
@@ -208,6 +219,9 @@ export function Suivi({ voc, retour, reviser, nbDuJour, parents }: Props) {
         {lien.etat === 'a-copier' && <textarea class="lien-transfert" readOnly rows={3} value={lien.texte} onFocus={e => (e.target as HTMLTextAreaElement).select()} aria-label="Lien de transfert, à copier" />}
       <p class="date-mots"><CircleCheck size={15} strokeWidth={2} aria-hidden="true" />Mots du tableau : mis à jour le {dateCourte(voc.misAJour)}</p>
       </section>
-    </main>
+    </Page>
   )
+  return large
+    ? <Cadre voc={voc} r={reglages} setReglages={setReglages} page="suivi" aller={aller} nbDuJour={nbDuJour} clic={montrer}>{contenuPage}</Cadre>
+    : contenuPage
 }

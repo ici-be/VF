@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { zipSync, strToU8 } from 'fflate'
 import { lireXlsx } from '../src/lib/xlsx'
-import { aTrou, dateAjout, derniersAjouts, matiereDepuisOnglet, questionsDepuisOnglet, SANS_CHAPITRE, vocabulaireDepuisXlsx } from '../src/lib/mots'
+import { aTrou, dateAjout, derniersAjouts, matiereDepuisOnglet, questionsDepuisOnglet, SANS_CHAPITRE, vocabulaireDepuisXlsx, parNumero } from '../src/lib/mots'
 
 // petit classeur .xlsx fabriqué à la main, avec la même structure que Google Sheets
 function classeur(): Uint8Array {
@@ -110,5 +110,12 @@ describe('lecture du tableau', () => {
     expect(r).not.toHaveProperty('rate')   // pas de date : ignoré
     const [m] = matiereDepuisOnglet({ nom: 'Bio', lignes: [['Néerlandais', 'Français', 'Interro', 'Raté'], ['de cel', 'la cellule', 'Toets 2 – 01/10/2026', 'de sel']] })!.mots
     expect(m.rate).toMatchObject({ reponse: 'de sel', date: '2026-10-01' })
+  })
+})
+
+describe('ordre des chapitres', () => {
+  it('par numéro, sans déplacer ceux qui n’en ont pas', () => {
+    expect(parNumero(['Général', '8. A', '11. B', '10. C', SANS_CHAPITRE])).toEqual(['Général', '8. A', '10. C', '11. B', SANS_CHAPITRE])
+    expect(parNumero(['1.10', '1.2', '1'])).toEqual(['1', '1.2', '1.10'])
   })
 })

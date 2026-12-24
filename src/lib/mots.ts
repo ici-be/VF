@@ -81,7 +81,7 @@ export const aTrou = (m: Mot) => !!m.vraag && TROU.test(m.nl)
 
 export interface Matiere {
   nom: string
-  chapitres: string[]  // dans l'ordre du tableau
+  chapitres: string[]  // ceux qui ont un numéro dans l'ordre des numéros, les autres à leur place dans le tableau
   mots: Mot[]
   /** questions de cours (absentes des copies enregistrées avant leur arrivée) */
   questions?: Mot[]
@@ -217,6 +217,18 @@ export function questionsDepuisOnglet(onglet: Onglet): Mot[] | null {
   return res
 }
 
+/** « 11. … » ajouté au tableau avant « 10. … » : les chapitres numérotés reprennent l'ordre des numéros (9, 10, 11 ; 1.2, 1.10),
+ *  aux places qu'ils occupaient ; ceux sans numéro (« Général », « Sans chapitre ») ne bougent pas. */
+export function parNumero(chapitres: string[]): string[] {
+  const numero = (c: string) => c.match(/^\d+(\.\d+)*/)?.[0].split('.').map(Number)
+  const tries = chapitres.filter(numero).sort((a, b) => {
+    const x = numero(a)!, y = numero(b)!
+    for (let i = 0; i < Math.max(x.length, y.length); i++) if ((x[i] ?? -1) !== (y[i] ?? -1)) return (x[i] ?? -1) - (y[i] ?? -1)
+    return 0
+  })
+  return chapitres.map(c => (numero(c) ? tries.shift()! : c))
+}
+
 export function vocabulaireDepuisXlsx(octets: Uint8Array): Vocabulaire {
   const onglets = lireXlsx(octets)
   const matieres = onglets.map(matiereDepuisOnglet).filter((m): m is Matiere => m !== null)
@@ -235,6 +247,7 @@ export function vocabulaireDepuisXlsx(octets: Uint8Array): Vocabulaire {
       m.chapitres.splice(i < 0 ? m.chapitres.length : i, 0, q.chapitre)
     }
   }
+  for (const m of matieres) m.chapitres = parNumero(m.chapitres)
   // les matières en français : espaces insécables de la typographie française (à l'affichage seulement :
   // les identifiants sont déjà faits, et la voix lit ces espaces comme les autres)
   for (const m of matieres) {

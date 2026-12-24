@@ -12,9 +12,12 @@
 .accueil.large main { width: 100%; max-width: 1240px; margin: 0 auto; padding: 20px clamp(16px, 2.4vw, 36px) 36px; display: flex; flex-direction: column; gap: 22px; }
 .accueil:not(.large) { width: 100%; max-width: 640px; margin: 0 auto; padding: 16px; display: flex; flex-direction: column; gap: 16px; }
 .marque { display: flex; align-items: center; gap: 11px; }
-.marque h1 { flex: 1; margin: 0; font: 800 1.85rem/1 var(--display); letter-spacing: -.01em; }
+.marque :is(h1, .nom-appli) { flex: 1; margin: 0; font: 800 1.85rem/1 var(--display); letter-spacing: -.01em; }
 .accueil .haut { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 8px; }
-.accueil .haut .nav-haut { margin-left: auto; }
+.accueil .haut .jour-accueil, .accueil .haut .nav-haut + .ronds { margin-left: auto; }
+/* la colonne des matières reste en vue pendant que la page défile */
+.accueil.large > aside { position: sticky; top: 0; align-self: start; height: 100vh; overflow-y: auto; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
+.accueil.large > aside > * { flex-shrink: 0; }
 
 .large .matieres { display: flex; flex-direction: column; gap: 3px; }
 .matiere { min-width: 0; border: 0; border-radius: 15px; background: transparent; color: var(--fg); text-align: left; }
@@ -57,7 +60,18 @@
 @media (display-mode: standalone), (display-mode: window-controls-overlay) { .nav-haut { display: none; } }
 .lien-nav { border: 0; background: transparent; min-height: 48px; padding: 0 14px; border-radius: 24px; display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
 .lien-nav:hover { background: var(--panel); }
+.lien-nav[aria-current="page"] { background: var(--fg); color: var(--panel); }
+.lien-nav[aria-current="page"] .n { color: #1b2430; }
 .lien-nav .n { background: var(--flamme); font-size: .82rem; border-radius: 999px; padding: 0 8px; }
+
+/* Mots et Suivi dans le cadre (ordinateur) : toute la largeur, la couleur de la matière */
+.accueil.large .page { max-width: none; margin: 0; padding: 0; }
+.accueil.large .page.liste { gap: 16px; }
+.accueil.large .page.suivi { max-width: 900px; }
+.accueil .page.liste h1 { flex: 1; min-width: 0; font-size: 2.2rem; }
+.accueil .page.liste .go { padding: 10px 18px; }
+.accueil .page.liste > .segment button[aria-pressed="true"] { background: var(--bord, var(--fg)); border-color: var(--bord, var(--fg)); color: #fff; }
+.chapitres-liste { display: flex; flex-direction: column; gap: 10px; }
 
 /* le bandeau de la matière choisie : son nom, l'exercice, les réglages, « Commencer » */
 .accueil .reprendre { position: relative; overflow: hidden; color: #fff; }
@@ -236,4 +250,11 @@
   .mascotte-fin { width: min(400px, 56vh); height: min(500px, 70vh); margin-bottom: 40px; }
   .fin-corps { flex: 1 1 55%; max-width: none; padding: 48px clamp(24px, 5vw, 76px); justify-content: center; gap: 26px; }
 }
-@media print { .accueil, .fin-scene { display: none; } }
+@media print {
+  .accueil:not(.cadre-mots):not(.cadre-suivi), .fin-scene { display: none; }
+  /* la page imprimée est celle du cadre : ni matières, ni menu */
+  .accueil.large:is(.cadre-mots, .cadre-suivi) { display: block; }
+  .accueil.large > aside, .accueil.large > main > .haut { display: none; }
+  .accueil.large > main { display: block; max-width: none; margin: 0; padding: 0; }
+  .accueil.large .page.liste { display: block; }
+}

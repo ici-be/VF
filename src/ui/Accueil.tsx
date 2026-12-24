@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from 'preact/hooks'
-import { contenu, type Vocabulaire } from '../lib/mots'
-import { NavHaut } from './Navigation'
+import { useEffect, useState } from 'preact/hooks'
+import type { Vocabulaire } from '../lib/mots'
+import type { Aller } from './Navigation'
 import {
-  EXERCICES, aReviser, bornesPages, chapitreSeul, cleChapitre, exercice, SEP, tailleSerie,
+  EXERCICES, aReviser, bornesPages, chapitreSeul, cleChapitre, exercice, tailleSerie,
   type ExerciceId, type Ordre, type Reglages, type Sens,
 } from '../lib/reglages'
 import type { Chargement } from './App'
@@ -12,14 +12,13 @@ import { recordDeJours, RECOMPENSES } from '../lib/progression'
 import { lire, ecrire } from '../lib/stockage'
 import { confettis } from '../lib/confettis'
 import { SURPRISES, interrompre, surprendre } from '../lib/surprises'
-import type { Vue } from './Liste'
 import { nombre } from '../lib/texte'
-import { interroDe } from '../lib/interro'
-import { BoutonUtilisateur } from './Utilisateur'
 import { TEMPS } from '../lib/conjugaison'
 import { IconeExercice } from './icones'
-import { ArrowLeft, ArrowRight, CalendarCheck, CloudOff, Play, Volume2, VolumeX } from 'lucide-preact'
+import { ArrowLeft, ArrowRight, CloudOff, Play } from 'lucide-preact'
 import { ChoixMatieres } from './ChoixMatieres'
+import { Cadre, PucesChapitres, Ronds, teinteDe } from './Cadre'
+import { useChoix } from './choix'
 import { DateInterro, Pages } from './ChapitreSeul'
 import { CopierLien } from './CopierLien'
 import { Scene } from './Scene'
@@ -92,11 +91,8 @@ interface Props {
   reglages: Reglages
   setReglages: (r: Reglages) => void
   lancer: () => void
-  liste: (vue: Vue | 'interro') => void
-  /** la page de suivi */
-  suivi: () => void
-  /** « Réviser aujourd'hui » : la séance du jour, toutes matières confondues */
-  reviserAujourdhui: () => void
+  /** les autres pages, et « Réviser aujourd'hui » : la séance du jour, toutes matières confondues */
+  aller: Aller
   nbDuJour: number
   /** téléphone : 'matiere' (choisir la matière) puis 'exercice' (l'exercice et les chapitres) ; sur ordinateur, tout est sur une page */
   etape?: 'matiere' | 'exercice'
@@ -113,10 +109,9 @@ function Choisir({ nom, valeur, options, change }: { nom: string; valeur: string
   )
 }
 
-export function Accueil({ voc, chargement, actualiser, reglages: r, setReglages, lancer, liste, suivi, reviserAujourdhui, nbDuJour, etape = 'matiere', versExercice = () => {}, versMatieres = () => {} }: Props) {
+export function Accueil({ voc, chargement, actualiser, reglages: r, setReglages, lancer, aller, nbDuJour, etape = 'matiere', versExercice = () => {}, versMatieres = () => {} }: Props) {
   const large = useLarge()
-  // « Combiner » : chaque clic ajoute ou retire une matière, au lieu d'en changer
-  const [combiner, setCombiner] = useState(false)
+  const { combiner, setCombiner, clicMatiere } = useChoix(voc, r, setReglages, () => { if (!large) versExercice() })
   const maj = (p: Partial<Reglages>) => setReglages({ ...r, ...p })
   const ex = exercice(r.exercice)
   const dispo = aReviser(voc, r, ex).length
@@ -164,17 +159,6 @@ export function Accueil({ voc, chargement, actualiser, reglages: r, setReglages,
     }, 1200)
   }, [])
 
-  // la mascotte d'une matière qu'on vient de choisir reçoit le flambeau : petit saut dans son médaillon
-  const avant = useRef(r.matieres)
-  useEffect(() => {
-    const nouvelles = r.matieres.filter(n => !avant.current.includes(n))
-    avant.current = r.matieres
-    for (const n of nouvelles) {
-      const el = [...document.querySelectorAll<HTMLElement>('.matiere')].find(t => t.dataset.matiere === n)?.querySelector('.medaillon')
-      if (el) sauter(el, 1, false)
-    }
-  }, [r.matieres.join('|')])
-
   // « Commencer » : la mascotte saute de joie, puis la série démarre (pendant la réception)
   const commencer = () => {
     const visibles = [...document.querySelectorAll<HTMLElement>('.reprendre .acteur')].filter(el => el.offsetParent !== null)
@@ -183,26 +167,6 @@ export function Accueil({ voc, chargement, actualiser, reglages: r, setReglages,
     setTimeout(lancer, 600)
   }
 
-  // un nouveau choix de matières ou de chapitres où l'exercice choisi n'a rien (Religion et ses seules questions,
-  // Français et le QCM) :
-  // on passe au QCM s'il trouve de quoi réviser, sinon au premier exercice qui en trouve
-  const avecChoix = (p: Partial<Reglages>) => {
-    const r2 = { ...r, ...p }
-    if (aReviser(voc, r2).length > 0) return maj(p)
-    const ex2 = [exercice('qcm'), ...EXERCICES].find(e => !e.jeu && aReviser(voc, r2, e).length > 0)
-    maj(ex2 ? { ...p, exercice: ex2.id } : p)
-  }
-  // un clic choisit cette matière seule (et passe à l'exercice, sur téléphone) ; en combinant, il l'ajoute ou la retire
-  const clicMatiere = (nom: string) => {
-    if (!combiner) {
-      avecChoix({ matieres: [nom] })
-      if (!large) versExercice()
-    } else if (!r.matieres.includes(nom)) avecChoix({ matieres: [...r.matieres, nom] })
-    else if (r.matieres.length > 1) avecChoix({ matieres: r.matieres.filter(m => m !== nom) })
-  }
-  const basculerChapitre = (cle: string) =>
-    avecChoix({ chapitres: r.chapitres.includes(cle) ? r.chapitres.filter(c => c !== cle) : [...r.chapitres, cle] })
-  const tousChapitres = (matiere: string) => avecChoix({ chapitres: r.chapitres.filter(c => !c.startsWith(matiere + SEP)) })
   // un seul chapitre choisi : on peut n'en garder que quelques pages (la prochaine interro)
   const seul = chapitreSeul(voc, r)
   const bornes = seul && bornesPages(voc, seul.matiere, seul.chapitre)
@@ -211,24 +175,12 @@ export function Accueil({ voc, chargement, actualiser, reglages: r, setReglages,
       <section class="bloc chapitres">
         <h2>Chapitres</h2>
         {voc.matieres.filter(m => r.matieres.includes(m.nom)).map(m => {
-          const coches = r.chapitres.filter(c => c.startsWith(m.nom + SEP))
           const a = apparence(m.nom)
           // les chapitres d'une matière dans sa couleur (celle de sa carte dans « Matière »)
           return (
             <div class={`chapitres-matiere ${a.mascotte ? `teinte-${a.mascotte}` : ''}`}>
               {r.matieres.length > 1 && <p class="sous">{a.titre}</p>}
-              <div class="puces">
-                <button class="puce" aria-pressed={coches.length === 0} onClick={() => tousChapitres(m.nom)}>Tous</button>
-                {m.chapitres.map(c => {
-                  const cle = cleChapitre(m.nom, c)
-                  const interro = interroDe(cle)
-                  return (
-                    <button class="puce" aria-pressed={coches.includes(cle)} onClick={() => basculerChapitre(cle)}>
-                      {nomChapitre(c)} {interro && <span class="tag-interro" title="Date de l’interro">{interro.date.slice(8)}/{interro.date.slice(5, 7)}</span>} <span class="n">{contenu(m).filter(x => x.chapitre === c).length}</span>
-                    </button>
-                  )
-                })}
-              </div>
+              <PucesChapitres voc={voc} matiere={m} r={r} setReglages={setReglages} />
               {leconsDe(m.nom).length > 0 && (
                 <div class="lecons">
                   {leconsDe(m.nom).map(l => (
@@ -264,7 +216,7 @@ export function Accueil({ voc, chargement, actualiser, reglages: r, setReglages,
 
   // la matière choisie, en grand : une par son nom, deux par leurs deux noms, davantage par leur nombre
   const noms = r.matieres.map(n => apparence(n))
-  const teinte = noms[0]?.mascotte ? `teinte-${noms[0].mascotte}` : ''
+  const teinte = teinteDe(r.matieres)
   const titre = noms.length > 2 ? `${noms.length} matières` : noms.map(a => a.titre).join(' + ')
   const chapitresChoisis = voc.matieres.filter(m => r.matieres.includes(m.nom)).flatMap(m => m.chapitres.filter(c => r.chapitres.includes(cleChapitre(m.nom, c)))).map(nomChapitre)
   const precision = chapitresChoisis.length === 1 ? chapitresChoisis[0] : chapitresChoisis.length > 1 ? `${chapitresChoisis.length} chapitres`
@@ -317,17 +269,6 @@ export function Accueil({ voc, chargement, actualiser, reglages: r, setReglages,
   )
 
   const marque = (enfants?: ComponentChildren) => <header class="marque"><Logo /><h1>Woordjes</h1>{enfants}</header>
-  const ronds = (
-    <div class="ronds">
-      {/* le son des exercices, à couper ou remettre avant de commencer (le même bouton qu'en exercice) */}
-      <button class="rond son-accueil" onClick={() => maj({ voix: !r.voix })} aria-pressed={r.voix}
-        title={r.voix ? 'Couper le son des exercices' : 'Remettre le son des exercices'} aria-label={r.voix ? 'Couper le son des exercices' : 'Remettre le son des exercices'}>
-        {r.voix ? <Volume2 size={21} aria-hidden="true" /> : <VolumeX size={21} aria-hidden="true" />}
-      </button>
-      {/* l'utilisateur (son initiale) : ses exercices le suivent d'un appareil à l'autre */}
-      <BoutonUtilisateur />
-    </div>
-  )
   const messages = <>
     {/* la mise à jour des mots ne se voit que si elle traîne (fin trait en haut) ou échoue (pastille) ; la date est dans Suivi */}
     {chargement.etat === 'chargement' && <div class="chargement-mots" role="status" aria-label="Mise à jour des mots" />}
@@ -348,29 +289,13 @@ export function Accueil({ voc, chargement, actualiser, reglages: r, setReglages,
 
   // ordinateur : les matières à gauche ; à droite, la série choisie, l'exercice et les chapitres
   if (large) return (
-    <div class={`accueil large ${teinte}`}>
-      <aside>
-        {marque()}
-        <nav aria-label="Matières">{matieres(true)}</nav>
-        <button class="combiner" aria-pressed={combiner} onClick={() => setCombiner(c => !c)}>{combiner ? 'Terminé' : 'Combiner des matières'}</button>
-        <Semaine />
-      </aside>
-      <main>
-        <div class="haut">
-          {nbDuJour > 0 && (
-            <button class="jour-accueil" onClick={reviserAujourdhui} title="Une séance courte, toutes matières : ce qui est à revoir aujourd’hui et les erreurs récentes">
-              <CalendarCheck size={20} strokeWidth={2} aria-hidden="true" />Réviser aujourd’hui, {nombre(nbDuJour, 'carte')}
-            </button>
-          )}
-          <NavHaut voc={voc} aller={{ nouveaux: () => liste('nouveaux'), mots: () => liste('tous'), suivi }} />
-          {ronds}
-        </div>
-        {messages}
-        {bandeau}
-        {blocExercices}
-        {blocChapitres}
-      </main>
-    </div>
+    <Cadre voc={voc} r={r} setReglages={setReglages} page="accueil" aller={aller} nbDuJour={nbDuJour}
+      clic={clicMatiere} combiner={combiner} setCombiner={setCombiner}>
+      {messages}
+      {bandeau}
+      {blocExercices}
+      {blocChapitres}
+    </Cadre>
   )
 
   // téléphone, deuxième écran : l'exercice et les chapitres, « Commencer » toujours en bas
@@ -386,13 +311,13 @@ export function Accueil({ voc, chargement, actualiser, reglages: r, setReglages,
   // téléphone, premier écran : la révision du jour (ou reprendre où on en était), la semaine, les matières
   return (
     <main class="accueil matieres-accueil">
-      {marque(ronds)}
+      {marque(<Ronds r={r} setReglages={setReglages} />)}
       {messages}
       <section class="jour-carte reprendre" aria-label={nbDuJour > 0 ? 'Aujourd’hui' : 'Reprendre'}>
         <Scene matieres={r.matieres.slice(0, 1)} petit />
         {nbDuJour > 0
           ? <><h2>Aujourd’hui</h2><p>{nombre(nbDuJour, 'carte')} à revoir</p>
-              <button class="go jour-accueil" onClick={reviserAujourdhui} aria-label={`Réviser aujourd’hui, ${nombre(nbDuJour, 'carte')}`}>Réviser<ArrowRight size={21} strokeWidth={2.4} aria-hidden="true" /></button></>
+              <button class="go jour-accueil" onClick={aller.reviser} aria-label={`Réviser aujourd’hui, ${nombre(nbDuJour, 'carte')}`}>Réviser<ArrowRight size={21} strokeWidth={2.4} aria-hidden="true" /></button></>
           : <><h2>Reprendre</h2><p>{ex.nom}, {titre}</p>
               <button class="go" onClick={commencer} disabled={dispo === 0}>Commencer<ArrowRight size={21} strokeWidth={2.4} aria-hidden="true" /></button></>}
       </section>

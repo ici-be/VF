@@ -2,13 +2,18 @@ import { useEffect, useState } from 'preact/hooks'
 import { ClipboardCheck } from 'lucide-preact'
 import { langueDe } from '../lib/apparence'
 import { derniersAjouts, type Mot, type Vocabulaire } from '../lib/mots'
-import { exercice, motsChoisis, pagesChoisies, questionsChoisies, type Reglages } from '../lib/reglages'
+import { aReviser, bornesPages, chapitreSeul, exercice, motsChoisis, pagesChoisies, questionsChoisies, type ExerciceId, type Reglages } from '../lib/reglages'
 import { motsARevoir, type Suivi } from '../lib/progression'
 import { construireSerie, type Carte } from '../lib/seance'
 import { sansAccents } from '../lib/correction'
 import { parler } from '../lib/voix'
 import { nomChapitre } from './Accueil'
-import { NomMatiere, NomsMatieres } from './Matieres'
+import { NomMatiere, NomsCote, NomsMatieres } from './Matieres'
+import { Cadre, PucesChapitres, teinteDe } from './Cadre'
+import { useChoix } from './choix'
+import { Pages } from './ChapitreSeul'
+import type { Aller } from './Navigation'
+import { useLarge } from '../lib/ecran'
 import { SEP } from '../lib/reglages'
 import { nombre } from '../lib/texte'
 import { estPrimitif, NB_PRIMITIFS, PRIMITIFS, verbe } from '../lib/conjugaison'
@@ -28,10 +33,14 @@ interface Props {
   reglages: Reglages
   /** « interro » : la vue des questions, avec la feuille d'interro imprimée tout de suite */
   vueInitiale: Vue | 'interro'
-  retour: () => void
-  lancer: (serie: Carte[]) => void
-  /** les questions ratées : avec l'exercice « Questions de cours » */
-  lancerQuestions: (serie: Carte[]) => void
+  setReglages: (r: Reglages) => void
+  aller: Aller
+  nbDuJour: number
+  /** la vue change : en sortant d'un exercice lancé d'ici, on y revient */
+  surVue?: (v: Vue) => void
+  lancer: (serie?: Carte[]) => void
+  /** une série avec un autre exercice que celui du menu (questions de cours, temps primitifs) */
+  lancerAvec: (exercice: ExerciceId, serie: Carte[]) => void
 }
 
 /** « aujourd'hui », « hier », « il y a 5 jours » */
@@ -43,7 +52,8 @@ function quand(ms: number): string {
 type Tri = 'chapitre' | 'nl' | 'fr'
 const cmp = (a: string, b: string) => a.localeCompare(b, 'fr', { sensitivity: 'base' })
 
-export function Liste({ voc, reglages, vueInitiale, retour, lancer, lancerQuestions }: Props) {
+export function Liste({ voc, reglages, vueInitiale, setReglages, aller, nbDuJour, surVue, lancer, lancerAvec }: Props) {
+  const large = useLarge()
   const [cherche, setCherche] = useState('')
   // le mot ou la question signalé (fenêtre « Signaler une erreur » ouverte)
   const [aSignaler, setASignaler] = useState<Mot | null>(null)
@@ -51,6 +61,11 @@ export function Liste({ voc, reglages, vueInitiale, retour, lancer, lancerQuesti
   const [vue, setVue] = useState<Vue>(vueInitiale === 'interro' ? 'questions' : vueInitiale)
   // imprimer la feuille d'interro (questions + lignes, réponses à part) plutôt que la liste
   const [feuille, setFeuille] = useState(vueInitiale === 'interro')
+  useEffect(() => { surVue?.(vue) }, [vue])
+  // ordinateur : choisir une matière à gauche montre ses mots (depuis « Nouveaux », qui les a toutes, aussi)
+  const { combiner, setCombiner, clicMatiere } = useChoix(voc, reglages, setReglages, () => { if (vue === 'nouveaux') setVue('tous') })
+  const seul = chapitreSeul(voc, reglages), bornes = seul && bornesPages(voc, seul.matiere, seul.chapitre)
+  useEffect(() => { scrollTo(0, 0) }, [reglages.matieres.join('|')])
   const simple = (s: string) => sansAccents(s.toLowerCase())
   const q = simple(cherche.trim())
   const choisis = motsChoisis(voc, reglages)
@@ -68,6 +83,9 @@ export function Liste({ voc, reglages, vueInitiale, retour, lancer, lancerQuesti
   const e = enQuestions ? 'e' : ''
   // les temps primitifs : les verbes les plus courants du choix, dans l'ordre de fréquence
   const verbesPrimitifs = choisis.filter(m => estPrimitif(m.verbe)).sort((a, b) => verbe(a.verbe!)!.rang - verbe(b.verbe!)!.rang)
+  // une vue que la nouvelle matière n'a pas (Temps primitifs, Questions) : tous les mots
+  const vueVide = (vue === 'primitifs' && !verbesPrimitifs.length) || (vue === 'questions' && !questions.length)
+  useEffect(() => { if (vueVide) setVue('tous') }, [vueVide])
   // les mots du dernier envoi /cours, toutes matières confondues (pas seulement celles choisies)
   const nouveaux = derniersAjouts(voc)
   const dateNouveaux = nouveaux.date && new Date(nouveaux.date + 'T12:00').toLocaleDateString('fr-BE', { day: 'numeric', month: 'long', year: 'numeric' })
@@ -143,8 +161,19 @@ export function Liste({ voc, reglages, vueInitiale, retour, lancer, lancerQuesti
   }, [feuille])
   const aujourdhui = new Date().toLocaleDateString('fr-BE', { day: 'numeric', month: 'long', year: 'numeric' })
 
-  return (
-    <main class={`page liste ${feuille ? 'mode-feuille' : ''}`}>
+  // « S'entraîner » (ordinateur) : sur ce qui est montré ; une recherche en cours ne garde que ses mots
+  const entrainer = !large || vue === 'revoir' || vue === 'nouveaux' ? null
+    : vue === 'tous' && !q ? { n: aReviser(voc, reglages, ex).length, nom: ex.nom, clic: () => lancer() }
+    : (() => {
+        const id: ExerciceId = vue === 'tous' ? ex.id : vue
+        const serie = vue === 'tous' && ex.surQuestions ? [] : construireSerie(mots, { ...reglages, exercice: id })
+        return { n: serie.length, nom: exercice(id).nom, clic: () => (id === ex.id ? lancer(serie) : lancerAvec(id, serie)) }
+      })()
+
+  // dans le cadre (ordinateur), <main> est celui du cadre
+  const Page = large ? 'div' : 'main'
+  const contenuPage = (
+    <Page class={`page liste ${feuille ? 'mode-feuille' : ''}`}>
       {/* en-tête de la page imprimée (caché à l'écran) */}
       <header class="impression">
         <h1>{vue === 'revoir' ? 'À revoir' : vue === 'primitifs' ? `Temps primitifs – les ${NB_PRIMITIFS} verbes les plus courants` : vue === 'nouveaux' ? `Nouveaux mots – ajoutés le ${dateNouveaux}` : vue === 'questions' ? 'Questions de cours' : toutFr ? 'Vocabulaire' : 'Vocabulaire néerlandais'}</h1>
@@ -152,15 +181,28 @@ export function Liste({ voc, reglages, vueInitiale, retour, lancer, lancerQuesti
         <p class="meta">{nombre(mots.length, vue === 'primitifs' ? 'verbe' : enQuestions ? 'question' : 'mot')}{q ? ` contenant « ${cherche.trim()} »` : ''} · {aujourdhui}
           {enQuestions && mots.some(m => m.vraag?.interro) && <span class="legende-interro"> · <ClipboardCheck class="icone-interro" size={11} strokeWidth={1.8} aria-hidden="true" /> déjà posée en interro</span>}</p>
       </header>
-      <div class="haut">
+      <div class="haut-liste">
         <header class="entete">
-          <button class="icone" onClick={retour} aria-label="Retour au menu">←</button>
-          <h1>{vue === 'revoir' ? 'À revoir' : vue === 'primitifs' ? 'Temps primitifs' : vue === 'nouveaux' ? 'Nouveaux mots' : vue === 'questions' ? 'Questions de cours' : 'Liste des mots'}</h1>
+          {!large && <button class="icone" onClick={aller.accueil} aria-label="Retour au menu">←</button>}
+          <h1>{large && vue !== 'nouveaux' ? <NomsCote noms={reglages.matieres} /> : vue === 'revoir' ? 'À revoir' : vue === 'primitifs' ? 'Temps primitifs' : vue === 'nouveaux' ? 'Nouveaux mots' : vue === 'questions' ? 'Questions de cours' : 'Liste des mots'}</h1>
           {vue === 'questions' && mots.length > 0 && <button class="second" onClick={() => setFeuille(true)} title="Les questions avec des lignes pour répondre, les réponses sur une page à part">🖨 Interro</button>}
           <button class="second" onClick={() => print()} title="Imprimer (Ctrl+P)">🖨 Imprimer</button>
+          {entrainer && <button class="go" disabled={!entrainer.n} onClick={entrainer.clic}
+            title={entrainer.n ? undefined : `L’exercice « ${entrainer.nom} » ne convient à aucun de ces mots`}>S’entraîner · {entrainer.nom} ▶</button>}
         </header>
-        <p class="etat">{vue === 'nouveaux' ? 'Toutes les matières, quel que soit le choix du menu.' : <span><NomsMatieres voc={voc} r={reglages} /> · la matière et les chapitres se choisissent dans le menu.</span>}</p>
+        {(!large || vue === 'nouveaux') && <p class="etat">{vue === 'nouveaux' ? 'Toutes les matières, quel que soit le choix du menu.' : <span><NomsMatieres voc={voc} r={reglages} /> · la matière et les chapitres se choisissent dans le menu.</span>}</p>}
       </div>
+      {large && vue !== 'nouveaux' && (
+        <section class="chapitres-liste" aria-label="Chapitres">
+          {voc.matieres.filter(m => reglages.matieres.includes(m.nom)).map(m => (
+            <div class={`chapitres-matiere ${teinteDe([m.nom])}`} key={m.nom}>
+              {reglages.matieres.length > 1 && <p class="sous">{apparence(m.nom).titre}</p>}
+              <PucesChapitres voc={voc} matiere={m} r={reglages} setReglages={setReglages} />
+              {seul?.matiere === m.nom && bornes && <Pages cle={seul.cle} bornes={bornes} r={reglages} maj={p => setReglages({ ...reglages, ...p })} n={mots.length} unite={enQuestions ? 'question' : 'mot'} />}
+            </div>
+          ))}
+        </section>
+      )}
       <div class="segment">
         <button aria-pressed={vue === 'tous'} onClick={() => setVue('tous')}>Tous les mots <span class="n">{choisis.length}</span></button>
         <button aria-pressed={vue === 'revoir'} onClick={() => setVue('revoir')}>À revoir <span class="n">{aRevoir.length}</span></button>
@@ -183,7 +225,7 @@ export function Liste({ voc, reglages, vueInitiale, retour, lancer, lancerQuesti
               : <p class="astuce gauche">L’exercice « {ex.nom} » ne convient à aucun de ces mots : choisis-en un autre dans le menu.</p>
           )}
           {serieQuestions.length > 0 && (
-            <button class="go" onClick={() => lancerQuestions(serieQuestions)}>S’entraîner sur {questionsRatees.length > 1 ? 'ces questions' : 'cette question'} · Questions de cours ▶</button>
+            <button class="go" onClick={() => lancerAvec('questions', serieQuestions)}>S’entraîner sur {questionsRatees.length > 1 ? 'ces questions' : 'cette question'} · Questions de cours ▶</button>
           )}
         </div>
       )}
@@ -285,8 +327,12 @@ export function Liste({ voc, reglages, vueInitiale, retour, lancer, lancerQuesti
         )}
       {aSignaler && <FenetreSignalement mot={aSignaler} fermer={() => setASignaler(null)} />}
       {vue === 'questions' && feuille && <FeuilleInterro questions={mots} titre="Questions de cours" sujets={titreMatieres} />}
-    </main>
+    </Page>
   )
+  return large
+    ? <Cadre voc={voc} r={reglages} setReglages={setReglages} page="mots" aller={aller} nbDuJour={nbDuJour}
+        clic={clicMatiere} combiner={combiner} setCombiner={vue === 'nouveaux' ? undefined : setCombiner}>{contenuPage}</Cadre>
+    : contenuPage
 }
 
 function Details({ m }: { m: Mot }) {

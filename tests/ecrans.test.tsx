@@ -6,6 +6,7 @@ import { Fin } from '../src/ui/Fin'
 import { Suivi } from '../src/ui/Suivi'
 import { Seance, type Bilan } from '../src/ui/Seance'
 import { Accueil } from '../src/ui/Accueil'
+import { Liste } from '../src/ui/Liste'
 import { chargerReglages, type Reglages } from '../src/lib/reglages'
 import { _reinitialiser, suivi } from '../src/lib/progression'
 import { ecrire, surEchec } from '../src/lib/stockage'
@@ -28,6 +29,9 @@ beforeEach(() => {
   window.scrollTo = () => {}
 })
 afterEach(() => { act(() => render(null, racine)); racine.remove(); vi.unstubAllGlobals(); surEchec(() => {}) })
+
+const aller = { accueil: () => {}, reviser: () => {}, nouveaux: () => {}, mots: () => {}, suivi: () => {} }
+const telephone = () => vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }))
 
 describe('fin de série', () => {
   const serie: Carte[] = [{ mot: mots[0], sens: 'nl-fr', exercice: 'qcm' }]
@@ -79,7 +83,7 @@ describe('séance', () => {
 
 describe('accueil et suivi', () => {
   const accueil = (r: Reglages, p = {}) => <Accueil voc={voc} chargement={{ etat: 'ok' }} actualiser={() => {}} reglages={r} setReglages={() => {}}
-    lancer={() => {}} liste={() => {}} suivi={() => {}} reviserAujourdhui={() => {}} nbDuJour={0} {...p} />
+    lancer={() => {}} aller={aller} nbDuJour={0} {...p} />
   it('les onglets des exercices au clavier', () => {
     monter(accueil(reglages()))
     const onglets = () => [...racine.querySelectorAll<HTMLElement>('[role=tab]')]
@@ -123,7 +127,7 @@ describe('accueil et suivi', () => {
     expect(setReglages.mock.lastCall![0].nombre).toBe(30)
   })
   it('le suivi dit ce qui est envoyé, selon qu’un prénom est choisi', () => {
-    const page = () => <Suivi voc={voc} retour={() => {}} reviser={() => {}} nbDuJour={0} parents={() => {}} />
+    const page = () => <Suivi voc={voc} reglages={reglages()} setReglages={() => {}} aller={aller} nbDuJour={0} parents={() => {}} />
     monter(page())
     expect(racine.textContent).toContain('n’est envoyée nulle part')
     act(() => render(null, racine))
@@ -131,6 +135,40 @@ describe('accueil et suivi', () => {
     monter(page())
     expect(racine.textContent).not.toContain('nulle part')
     expect(racine.textContent).toContain('enregistrée en ligne')
+  })
+})
+
+describe('la page Mots', () => {
+  const liste = (p = {}) => <Liste voc={voc} reglages={reglages({ matieres: ['NW Biologie'] })} setReglages={() => {}} vueInitiale="tous" aller={aller} nbDuJour={0} lancer={() => {}} lancerAvec={() => {}} {...p} />
+  it('ordinateur : le cadre reste (matières, menu, page en évidence), sans flèche de retour', () => {
+    const setReglages = vi.fn(), accueil = vi.fn()
+    monter(liste({ setReglages, aller: { ...aller, accueil } }))
+    expect(racine.querySelectorAll('main')).toHaveLength(1)
+    expect(racine.querySelector('.nav-haut [aria-current=page]')!.textContent).toContain('Mots')
+    expect(racine.querySelector('[aria-label="Retour au menu"]')).toBeNull()
+    act(() => racine.querySelector<HTMLElement>('[data-matiere="Religion"]')!.click())
+    expect(setReglages.mock.lastCall![0].matieres).toEqual(['Religion'])
+    act(() => [...racine.querySelectorAll<HTMLElement>('.puce')].find(b => b.textContent!.includes('Chapitre 1'))!.click())
+    expect(setReglages.mock.lastCall![0].chapitres).toEqual(['NW Biologie␟1'])
+    act(() => bouton('Exercices')!.click())
+    expect(accueil).toHaveBeenCalledTimes(1)
+  })
+  it('« S’entraîner » : la série du menu, ou seulement les mots trouvés par la recherche', () => {
+    const lancer = vi.fn()
+    monter(liste({ lancer }))
+    act(() => bouton('S’entraîner')!.click())
+    expect(lancer.mock.lastCall![0]).toBeUndefined()
+    const cherche = racine.querySelector<HTMLInputElement>('#cherche')!
+    cherche.value = 'arbre'
+    act(() => { cherche.dispatchEvent(new Event('input', { bubbles: true })) })
+    act(() => bouton('S’entraîner')!.click())
+    expect(lancer.mock.lastCall![0].map((c: Carte) => c.mot.nl)).toEqual(['boom'])
+  })
+  it('téléphone : comme avant, la flèche et pas de cadre', () => {
+    telephone()
+    monter(liste())
+    expect(racine.querySelector('aside')).toBeNull()
+    expect(racine.querySelector('[aria-label="Retour au menu"]')).not.toBeNull()
   })
 })
 

@@ -207,12 +207,14 @@ export function App() {
     return () => removeEventListener('hashchange', lien)
   }, [voc])
 
-  // quitter une série ramène là d'où elle est partie (téléphone : l'écran de l'exercice)
-  const depart = useRef<'accueil' | 'preparer'>('accueil')
-  const quitter = () => setEcran({ nom: depart.current })
+  // quitter une série ramène là d'où elle est partie (téléphone : l'écran de l'exercice ; ordinateur : la page Mots aussi)
+  const depart = useRef<'accueil' | 'preparer' | 'liste'>('accueil')
+  const vueListe = useRef<Vue>('tous')
+  const quitter = () => setEcran(depart.current === 'liste' ? { nom: 'liste', vue: vueListe.current } : { nom: depart.current })
   const lancer = (serie?: Carte[]) => {
     if (!voc) return
     if (ecran.nom === 'preparer' || ecran.nom === 'accueil') depart.current = ecran.nom
+    else if (ecran.nom === 'liste' && estLarge()) depart.current = 'liste'
     if (exercice(reglages.exercice).jeu) {
       // une trentaine de mots (les plus utiles d'abord, selon « Quels mots ? ») parmi lesquels la grille choisit
       const cartes = serie ?? construireSerie(aReviser(voc, reglages), { ...reglages, nombre: 30 })
@@ -245,10 +247,15 @@ export function App() {
     setEcran({ nom: 'seance', serie: serie ?? aReviserAujourdhui(voc), cle: Date.now(), jour: true })
   }
 
+  const aller = {
+    accueil: () => setEcran({ nom: 'accueil' }), reviser: () => reviserAujourdhui(), suivi: () => setEcran({ nom: 'suivi' }),
+    nouveaux: () => setEcran({ nom: 'liste', vue: 'nouveaux' }), mots: () => setEcran({ nom: 'liste', vue: 'tous' }),
+  }
+
   const vue = (() => {
   switch (ecran.nom) {
     case 'suivi':
-      return <Suivi voc={voc} retour={() => setEcran({ nom: 'accueil' })} reviser={() => reviserAujourdhui()} nbDuJour={nbDuJour}
+      return <Suivi voc={voc} reglages={reglages} setReglages={setReglages} aller={aller} nbDuJour={nbDuJour}
         parents={() => setEcran({ nom: 'parents', prenom: '', cle: Date.now() })} />
     case 'parents':
       return <Parents key={ecran.cle} voc={voc} prenom={ecran.prenom} retour={() => setEcran({ nom: 'accueil' })} />
@@ -277,8 +284,13 @@ export function App() {
         />
       )
     case 'liste':
-      return <Liste key={ecran.vue} voc={voc} reglages={reglages} vueInitiale={ecran.vue} retour={() => setEcran({ nom: 'accueil' })} lancer={lancer}
-        lancerQuestions={serie => { setReglages({ ...reglages, exercice: 'questions' }); setEcran({ nom: 'seance', serie, cle: Date.now() }) }} />
+      return <Liste key={ecran.vue} voc={voc} reglages={reglages} vueInitiale={ecran.vue} setReglages={setReglages} aller={aller} nbDuJour={nbDuJour}
+        surVue={v => { vueListe.current = v }} lancer={lancer}
+        lancerAvec={(id, serie) => {
+          depart.current = estLarge() ? 'liste' : 'accueil'
+          setReglages({ ...reglages, exercice: id })
+          setEcran({ nom: 'seance', serie, cle: Date.now() })
+        }} />
     default:
       return (
         <Accueil
@@ -288,9 +300,7 @@ export function App() {
           reglages={reglages}
           setReglages={setReglages}
           lancer={() => lancer()}
-          liste={(vue: Vue | 'interro') => setEcran({ nom: 'liste', vue })}
-          suivi={() => setEcran({ nom: 'suivi' })}
-          reviserAujourdhui={() => reviserAujourdhui()}
+          aller={aller}
           nbDuJour={nbDuJour}
           etape={ecran.nom === 'preparer' ? 'exercice' : 'matiere'}
           versExercice={() => { setEcran({ nom: 'preparer' }); scrollTo(0, 0) }}
@@ -302,10 +312,6 @@ export function App() {
   // la barre d'onglets du téléphone : sur l'accueil, la liste des mots et le suivi (pas pendant un exercice)
   const page: Page | null = ecran.nom === 'accueil' ? 'accueil' : ecran.nom === 'suivi' || ecran.nom === 'parents' ? 'suivi'
     : ecran.nom === 'liste' ? (ecran.vue === 'nouveaux' ? 'nouveaux' : 'mots') : null
-  const aller = {
-    accueil: () => setEcran({ nom: 'accueil' }), reviser: () => reviserAujourdhui(), suivi: () => setEcran({ nom: 'suivi' }),
-    nouveaux: () => setEcran({ nom: 'liste', vue: 'nouveaux' }), mots: () => setEcran({ nom: 'liste', vue: 'tous' }),
-  }
   return <>
     {annonce && <div class="annonce-app" role="status"><span>{annonce}</span><button class="icone" onClick={() => setAnnonce(null)} aria-label="Fermer">✕</button></div>}
     {vue}

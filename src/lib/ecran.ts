@@ -8,7 +8,8 @@ export function useLarge(): boolean {
   const [large, setLarge] = useState(estLarge)
   useEffect(() => {
     const m = matchMedia(REQUETE)
-    const f = () => setLarge(m.matches)
+    // à l'impression, la « fenêtre » prend la largeur du papier : on garde la mise en page de l'écran
+    const f = () => { if (!matchMedia('print').matches) setLarge(m.matches) }
     m.addEventListener('change', f)
     return () => m.removeEventListener('change', f)
   }, [])

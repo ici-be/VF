@@ -52,8 +52,8 @@ Les changements du tableau apparaissent au prochain lancement de l'appli.
    les propositions sont aussi enregistrées en `.tsv` à côté du PDF.
 3. Après relecture et accord, il les envoie : les nouveaux mots arrivent dans l'onglet avec
    la date du jour (colonne « Ajouté »), et l'onglet est trié par chapitre puis par page.
-   Dans l'appli, la liste des mots les montre dans l'onglet **Nouveaux** (et un bouton
-   « Nouveaux » reste deux semaines sur l'accueil).
+   Dans l'appli, la liste des mots les montre dans l'onglet **Nouveaux** (leur nombre
+   reste deux semaines dans le menu : sur « Mots » à l'ordinateur, bouton « Nouveaux » au téléphone).
 
 Installation de l'envoi (une fois) : voir l'en-tête de `outils/recevoir-mots.gs`, puis
 `python3 outils/cours.py configurer <URL> <clé>`.
