@@ -29,6 +29,7 @@ la question, remplie par `/interro`) et Ajouté. Une **phrase à compléter** s'
 la place du trou dans « Question », le mot attendu dans « Réponse » : l'élève l'écrit, et
 l'orthographe compte (une lettre de travers = « presque »). Elles servent
 à l'exercice « Questions de cours » et à l'onglet « Questions » de la liste des mots.
+Celles de **Nederlands** mêlent les deux langues : l'exercice ne les lit pas à voix haute.
 Le bouton **Interro** de l'accueil (ou de cet onglet) imprime une **feuille d'interro** : les questions numérotées avec des
 lignes pour répondre à la main (selon la longueur de la réponse, une par élément pour les
 énumérations), puis les réponses sur une page à part.

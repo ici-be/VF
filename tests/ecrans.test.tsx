@@ -53,6 +53,15 @@ describe('fin de série', () => {
 })
 
 describe('séance', () => {
+  it('questions de cours : muettes en Nederlands (deux langues mêlées), lues dans les autres matières', () => {
+    const son = (matiere: string) => {
+      const m: Mot = { ...mot('Hoe vertaal je « aimer »?', 'Met houden van'), matiere, vraag: { leurres: ['a', 'b', 'c'], elements: [], nombre: 0, page: '', interro: '' } as unknown as Mot['vraag'] }
+      monter(<Seance key={matiere} serie={[{ mot: m, sens: 'nl-fr', exercice: 'questions' }]} voc={voc} reglages={reglages()} setReglages={() => {}} quitter={() => {}} terminer={() => {}} />)
+      return racine.querySelector('.bouton-son')!.getAttribute('aria-label')
+    }
+    expect(son('Nederlands')).toBe('Pas de son pour cet exercice')
+    expect(son('NW Biologie')).toBe('Remettre le son')
+  })
   it('un QCM raté : noté une fois, reposé en fin de série, puis le bilan', () => {
     const terminer = vi.fn()
     monter(<Seance serie={[{ mot: mots[0], sens: 'nl-fr', exercice: 'qcm' }]} voc={voc} reglages={reglages()} setReglages={() => {}} quitter={() => {}} terminer={terminer} />)

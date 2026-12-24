@@ -3,7 +3,7 @@ import type { Mot, Vocabulaire } from '../lib/mots'
 import { exercice, type Reglages } from '../lib/reglages'
 import { ArrowLeft, Pause, Play, Volume2, VolumeX, X } from 'lucide-preact'
 import { BoutonSignaler, FenetreSignalement } from './Signaler'
-import { apparence, langueDe } from '../lib/apparence'
+import { apparence, langueDe, questionMuette } from '../lib/apparence'
 import { svgBuste } from '../lib/mascottes'
 import { IconeExercice } from './icones'
 import { cleCarte, question, reponse, type Carte } from '../lib/seance'
@@ -124,7 +124,7 @@ export function Seance({ serie, voc, reglages, setReglages, quitter, terminer }:
   }, [ex.id])
   useEffect(() => { if (pause) taire() }, [pause])
   // les voix de toute la série, téléchargées dès le départ
-  useEffect(() => { if (reglages.voix || ex.id === 'oral' || ex.id === 'dictee') precharger(serie.flatMap(c => [
+  useEffect(() => { if (reglages.voix || ex.id === 'oral' || ex.id === 'dictee') precharger(serie.filter(c => !questionMuette(c.mot)).flatMap(c => [
     // une question de cours et sa réponse sont toutes deux en néerlandais
     ...(c.mot.vraag ? [{ texte: c.mot.nl, langue: langueDe(c.mot) }, { texte: c.mot.fr, langue: langueDe(c.mot) }] : [question(c), reponse(c)]),
     ...[c.mot.definition, c.mot.exemple].filter(Boolean).map(texte => ({ texte, langue: langueDe(c.mot) })),
@@ -196,7 +196,7 @@ export function Seance({ serie, voc, reglages, setReglages, quitter, terminer }:
         {carte && carte.mot.getal === undefined && <BoutonSignaler onClick={() => setASignaler(true)} />}
         <button class="icone precedente" onClick={precedente} disabled={i === 0} aria-label="Question précédente" title="Revenir à la question précédente"><ArrowLeft size={16} strokeWidth={2.4} /></button>
         <button class="icone bouton-pause" onClick={() => setPause(p => !p)} aria-label={pause ? 'Reprendre' : 'Pause'} title={pause ? 'Reprendre (Échap)' : 'Pause (Échap)'}>{pause ? <Play size={16} strokeWidth={2.4} /> : <Pause size={16} strokeWidth={2.4} />}</button>
-        <BoutonSon ex={ex} reglages={reglages} setReglages={setReglages} />
+        <BoutonSon son={questionMuette(carte.mot) ? 'muet' : ex.son} reglages={reglages} setReglages={setReglages} />
       </div>
       <main class={`scene ${pause ? 'en-pause' : ''}`}>
         {ex.id === 'defilement' && <Defilement key={i} {...props} />}
@@ -245,23 +245,23 @@ function vocalesConjugaison(inf: string, temps: Reglages['temps']) {
 
 /**
  * Le son de l'appli, à droite de la pause : un clic le coupe ou le remet (comme le bouton du son de l'accueil).
- * Un exercice sans voix (Eeuwen, Calcul mental…) le dit discrètement ; la dictée et l'oral gardent toujours la voix.
+ * Un exercice sans voix (Eeuwen, Calcul mental, questions du cours de néerlandais…) le dit discrètement ; la dictée et l'oral gardent toujours la voix.
  */
-function BoutonSon({ ex, reglages, setReglages }: { ex: ReturnType<typeof exercice>; reglages: Reglages; setReglages: (r: Reglages) => void }) {
+function BoutonSon({ son, reglages, setReglages }: { son: ReturnType<typeof exercice>['son']; reglages: Reglages; setReglages: (r: Reglages) => void }) {
   const [dit, setDit] = useState('')
   useEffect(() => { if (!dit) return; const t = setTimeout(() => setDit(''), 2500); return () => clearTimeout(t) }, [dit])
-  const actif = ex.son === 'toujours' || (ex.son !== 'muet' && reglages.voix)
-  const titre = ex.son === 'muet' ? 'Pas de son pour cet exercice'
-    : ex.son === 'toujours' ? 'Le son reste allumé : cet exercice se fait à l’oreille'
+  const actif = son === 'toujours' || (son !== 'muet' && reglages.voix)
+  const titre = son === 'muet' ? 'Pas de son pour cet exercice'
+    : son === 'toujours' ? 'Le son reste allumé : cet exercice se fait à l’oreille'
     : reglages.voix ? 'Couper le son' : 'Remettre le son'
   const clic = () => {
-    if (ex.son) { setDit(ex.son === 'muet' ? 'Pas de son ici' : 'Son indispensable ici'); return }
+    if (son) { setDit(son === 'muet' ? 'Pas de son ici' : 'Son indispensable ici'); return }
     if (reglages.voix) taire()
     setReglages({ ...reglages, voix: !reglages.voix })
   }
   return (
     <span class="son-seance">
-      <button class={`icone bouton-son ${ex.son ? 'fige' : ''}`} onClick={clic} aria-label={titre} aria-pressed={ex.son ? undefined : reglages.voix} title={titre}>
+      <button class={`icone bouton-son ${son ? 'fige' : ''}`} onClick={clic} aria-label={titre} aria-pressed={son ? undefined : reglages.voix} title={titre}>
         {actif ? <Volume2 size={16} strokeWidth={2.4} /> : <VolumeX size={16} strokeWidth={2.4} />}
       </button>
       {dit && <span class="bulle-son" role="status">{dit}</span>}

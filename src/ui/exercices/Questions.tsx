@@ -7,7 +7,7 @@ import { dire, EntreeSuivant, Langue } from './commun'
 import { Actions, Choix, Saisie } from './Reponses'
 import { TROU } from '../../lib/mots'
 import { Glose } from '../Glose'
-import { langueDe } from '../../lib/apparence'
+import { langueDe, questionMuette } from '../../lib/apparence'
 
 // Une question du cours (onglet « Vragen ») : choisir la bonne réponse parmi 4,
 // ou y répondre dans sa tête, voir la réponse et dire honnêtement si on la savait.
@@ -28,9 +28,10 @@ export function Questions({ carte, tous, reglages, pause, suivant, annoncer }: P
   const premiere = m.fr.split(/\s*\/\s*/)[0]
   // une phrase à compléter, une fois validée : la bonne réponse prend la place du « ? »
   const [repondu, setRepondu] = useState<Resultat | null>(null)
-  const lireReponse = () => dire(reglages, trou ? (langue === 'fr' ? premiere : m.nl.replace(TROU, premiere)) : m.fr, langue)
+  const lire = (texte: string) => questionMuette(m) ? Promise.resolve() : dire(reglages, texte, langue)
+  const lireReponse = () => lire(trou ? (langue === 'fr' ? premiere : m.nl.replace(TROU, premiere)) : m.fr)
 
-  useEffect(() => { dire(reglages, m.nl, langue) }, [])
+  useEffect(() => { lire(m.nl) }, [])
 
   return (
     <>

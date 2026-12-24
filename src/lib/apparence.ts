@@ -58,3 +58,6 @@ export function langueMatiere(nom: string): LangueCours {
 
 /** La langue d'un mot ou d'une question : celle de sa matière. */
 export const langueDe = (m: { matiere: string }) => langueMatiere(m.matiere)
+
+/** Les questions du cours de néerlandais mêlent les deux langues (« Hoe vertaal je « aimer »… ») : une seule voix les lirait mal, elles restent muettes. */
+export const questionMuette = (m: { matiere: string; vraag?: unknown }) => !!m.vraag && /^nederlands$/i.test(apparence(m.matiere).titre)
