@@ -415,11 +415,17 @@ canvas.confettis { position: fixed; inset: 0; width: 100vw; height: 100vh; point
 .acteur svg { width: 100%; height: 100%; overflow: visible; display: block; transition: transform .12s; }
 .acteur.vers-gauche svg { transform: scaleX(-1); }
 .acteur.sans-flambeau .flambeau { visibility: hidden; }
+/* Les mouvements continus passent par des variables, pas par `transform` : sinon le navigateur étire une image figée
+   du dessin au lieu de le redessiner, et la mascotte est floue en grand. Dans les médaillons, rien ne bouge (sauf les surprises). */
+@property --souffle { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --paupiere { syntax: '<number>'; inherits: false; initial-value: 1; }
+@property --vacille { syntax: '<number>'; inherits: false; initial-value: 0; }
+.mascotte.buste :is(.corps, .yeux, .flamme) { animation: none; }
 .mascotte .perso { transform-box: view-box; transform-origin: 60px 140px; }
 .mascotte .ombre-sol { transform-box: view-box; transform-origin: 60px 141px; }
-.mascotte .corps { transform-box: fill-box; transform-origin: 50% 100%; animation: respire 3.4s ease-in-out infinite; }
-.mascotte .yeux { transform-box: fill-box; transform-origin: center; animation: cligne 4.7s infinite; }
-.mascotte .flamme { transform-box: fill-box; transform-origin: 50% 100%; animation: flamme .55s ease-in-out infinite alternate; }
+.mascotte .corps { transform-box: fill-box; transform-origin: 50% 100%; transform: scaleY(var(--souffle)); animation: respire 3.4s ease-in-out infinite; }
+.mascotte .yeux { transform-box: fill-box; transform-origin: center; transform: scaleY(var(--paupiere)); animation: cligne 4.7s infinite; }
+.mascotte .flamme { transform-box: fill-box; transform-origin: 50% 100%; transform: scale(calc(1 + var(--vacille) * .1), calc(1 - var(--vacille) * .1)) rotate(calc(var(--vacille) * 5deg)); animation: flamme .55s ease-in-out infinite alternate; }
 .mascotte .jambe { transform-box: fill-box; transform-origin: 50% 0; transition: transform .18s; }
 .mascotte .bras-d.leve { display: none; }
 .mascotte.en-l-air .bras-d.leve { display: inline; }
@@ -441,9 +447,9 @@ canvas.confettis { position: fixed; inset: 0; width: 100vw; height: 100vh; point
 .court .corps { animation: trot .16s ease-in-out infinite alternate; }
 .court .jambe.g { animation: pas .32s ease-in-out infinite alternate; }
 .court .jambe.d { animation: pas .32s ease-in-out infinite alternate-reverse; }
-@keyframes respire { 50% { transform: scaleY(1.025); } }
-@keyframes cligne { 0%, 93%, 100% { transform: scaleY(1); } 96% { transform: scaleY(.1); } }
-@keyframes flamme { to { transform: scale(1.1, .9) rotate(5deg); } }
+@keyframes respire { 50% { --souffle: 1.025; } }
+@keyframes cligne { 0%, 93%, 100% { --paupiere: 1; } 96% { --paupiere: .1; } }
+@keyframes flamme { to { --vacille: 1; } }
 @keyframes trot { to { transform: translateY(-5px) rotate(4deg); } }
 @keyframes pas { from { transform: rotate(-28deg); } to { transform: rotate(28deg); } }
 .etincelle { position: absolute; width: 32px; height: 32px; pointer-events: none; }

@@ -516,7 +516,7 @@ export const SURPRISES: Surprise[] = [
   { id: 'chant', pour: 'moine', async jouer(svg) {
     const p = parties(svg), D = 3200
     const [x, y] = bouche(svg)
-    const o = ajout(svg, `<ellipse cx="${x}" cy="${y}" rx="3.4" ry="3" fill="#7a2a22" stroke="${TRAIT}" stroke-width="1.3"/>`)
+    const o = ajout(svg, `<ellipse cx="${x}" cy="${y}" rx="3.4" ry="3" fill="#7a2a22" stroke="${TRAIT}" stroke-width="1.3"/>`, p.corps ?? svg)   // dans le corps : la bouche suit la tête qui se balance
     anim(o, [{ transform: 'scale(1)', opacity: 1 }, ...tour(8, i => ({ transform: `scale(${i % 2 ? .7 : 1.15})`, opacity: 1 })), { transform: 'scale(1)', opacity: 0 }], { duration: D, easing: 'ease-in-out' })
       .then(() => o.remove())
     o.style.transformOrigin = `${x}px ${y}px`
