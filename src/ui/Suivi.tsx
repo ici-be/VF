@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
-import { TROU, type Mot, type Vocabulaire } from '../lib/mots'
+import { TROU, type Vocabulaire } from '../lib/mots'
 import { journal, motsARevoir, recordDeJours, RECOMPENSES, REPONSES_PAR_JOUR, serieDeJours, suivi } from '../lib/progression'
 import { apparence } from '../lib/apparence'
 import { dateCourte, nomChapitre } from './Accueil'
@@ -11,6 +11,7 @@ import { lienUtilisateur, nomUtilisateur } from '../lib/utilisateur'
 import { svgMascotte, type Mascotte } from '../lib/mascottes'
 import { SURPRISES, interrompre, surprendre } from '../lib/surprises'
 import { nombre } from '../lib/texte'
+import { bilanDe, suivis, type BilanMots } from '../lib/bilan'
 
 // La page de suivi (pour les parents, et pour l'élève) : la régularité, les récompenses, ce qui est su
 // par matière et par chapitre, les erreurs qui reviennent, et le lien pour changer d'appareil.
@@ -26,22 +27,7 @@ interface Props {
   parents: () => void
 }
 
-/** Ce qu'on suit : les mots et les questions, sans les formes conjuguées, les nombres ni les cartes fabriquées. */
-const suivis = (mots: Mot[]) => mots.filter(m => !m.verbe && m.getal === undefined && !m.genere)
-
-/** su (3 bonnes réponses espacées, sans erreur depuis), en cours (déjà vu), jamais vu */
-function bilan(mots: Mot[]) {
-  let su = 0, enCours = 0
-  for (const m of mots) {
-    const s = suivi(m.id)
-    if (!s) continue
-    if (s.boite >= 3) su++
-    else enCours++
-  }
-  return { su, enCours, jamais: mots.length - su - enCours, total: mots.length }
-}
-
-function Barre({ b }: { b: ReturnType<typeof bilan> }) {
+function Barre({ b }: { b: BilanMots }) {
   const pc = (n: number) => `${b.total ? (n / b.total) * 100 : 0}%`
   return (
     <div class="barre-suivi" role="img" aria-label={`${b.su} sus, ${b.enCours} en cours, ${b.jamais} jamais vus sur ${b.total}`}>
@@ -51,7 +37,7 @@ function Barre({ b }: { b: ReturnType<typeof bilan> }) {
 }
 
 /** La colonne « Su » : ce qui est su, et en dessous ce qui est en cours (pour que les premiers progrès se voient). */
-const Su = ({ b }: { b: ReturnType<typeof bilan> }) => (
+const Su = ({ b }: { b: BilanMots }) => (
   <td class="nombre">{b.su}/{b.total}{b.enCours > 0 && <span class="en-cours-nb">{b.enCours} en cours</span>}</td>
 )
 
@@ -174,7 +160,7 @@ export function Suivi({ voc, retour, reviser, nbDuJour, parents }: Props) {
             {voc.matieres.map(mat => {
               const items = suivis([...mat.mots, ...(mat.questions ?? [])])
               if (!items.length) return null
-              const b = bilan(items), revoir = motsARevoir(items, 999).length
+              const b = bilanDe(items), revoir = motsARevoir(items, 999).length
               const ouvert = ouverte === mat.nom
               return (
                 <>
@@ -187,7 +173,7 @@ export function Suivi({ voc, retour, reviser, nbDuJour, parents }: Props) {
                   {ouvert && mat.chapitres.map(ch => {
                     const it = items.filter(m => m.chapitre === ch)
                     if (!it.length) return null
-                    const bc = bilan(it)
+                    const bc = bilanDe(it)
                     return (
                       <tr class="ligne-chapitre">
                         <td>{nomChapitre(ch)}</td><td><Barre b={bc} /></td><Su b={bc} /><td class="nombre">{motsARevoir(it, 999).length || '–'}</td>

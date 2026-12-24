@@ -22,8 +22,8 @@ export function Fin({ bilan, reglages, rejouer, accueil, duJour }: Props) {
   const sur20 = noteSerie(bilan)
   const parfait = bilan.notee && bilan.faux === 0 && bilan.juste + bilan.presque > 0
   const bravo = parfait ? 'Parfait !' : sur20 >= 16 ? 'Très bien !' : sur20 >= 10 ? 'Pas mal, continue !' : 'Il faut encore s’entraîner.'
-  // 20/20 : la mascotte de la matière saute de joie au milieu des confettis
-  const mascotte = parfait ? bilan.serie.map(c => apparence(c.mot.matiere).mascotte).find(Boolean) : undefined
+  // la mascotte de la matière ; à 20/20, elle saute de joie au milieu des confettis
+  const mascotte = bilan.serie.map(c => apparence(c.mot.matiere).mascotte).find(Boolean)
   const scene = useRef<HTMLDivElement>(null)
   useEffect(() => {
     if (!parfait) return
@@ -36,11 +36,14 @@ export function Fin({ bilan, reglages, rejouer, accueil, duJour }: Props) {
   const nomRates = duJour !== undefined ? 'cartes' : questions ? 'questions' : 'mots'
 
   return (
-    <main class="scene">
-      <div class="carte">
-        {mascotte && <div class="mascotte-fin" ref={scene} aria-hidden="true" dangerouslySetInnerHTML={{ __html: svgMascotte(mascotte) }} />}
-        <p class="mot">{bilan.notee ? bravo : 'Série terminée'}</p>
-        <p class="astuce">{duJour !== undefined ? <>Révision du jour · {nombre(bilan.serie.length, 'carte')}</> : <>{exercice(reglages.exercice).nom} · {nombre(bilan.serie.length, questions ? 'question' : 'mot')}</>}</p>
+    <main class={`fin ${mascotte ? `teinte-${mascotte}` : ''}`}>
+      <div class="fin-scene" aria-hidden="true">
+        {mascotte && <div class="mascotte-fin" ref={scene} dangerouslySetInnerHTML={{ __html: svgMascotte(mascotte) }} />}
+      </div>
+      <div class="fin-corps">
+      <div class="fin-titre">
+        <h1>{bilan.notee ? bravo : 'Série terminée'}</h1>
+        <p>{duJour !== undefined ? <>Révision du jour · {nombre(bilan.serie.length, 'carte')}</> : <>{exercice(reglages.exercice).nom} · {nombre(bilan.serie.length, questions ? 'question' : 'mot')}</>}</p>
       </div>
       {bilan.notee && (
         <div class="score">
@@ -51,18 +54,20 @@ export function Fin({ bilan, reglages, rejouer, accueil, duJour }: Props) {
         </div>
       )}
       {bilan.aRevoir.length > 0 && (
-        <div class="rates">
+        <section class="rates">
+          <h2>À revoir</h2>
           <ul>
             {bilan.aRevoir.map(m => <li><strong>{nlComplet(m)}</strong><span>{m.fr}</span></li>)}
           </ul>
-        </div>
+        </section>
       )}
       <div class="actions">
         {aRevoir.length > 0 && <button class="go" onClick={() => rejouer(aRevoir)}>{nomRates !== 'mots'
           ? (aRevoir.length > 1 ? `Revoir les ${aRevoir.length} ${nomRates} ratées` : `Revoir la ${nomRates.slice(0, -1)} ratée`)
           : (aRevoir.length > 1 ? `Revoir les ${aRevoir.length} mots ratés` : 'Revoir le mot raté')}</button>}
         {duJour !== 0 && <button class={aRevoir.length ? 'second' : 'go'} onClick={() => rejouer()}>{duJour ? `Continuer la révision · ${nombre(duJour, 'carte')}` : 'Nouvelle série'}</button>}
-        <button class="second" onClick={accueil}>Menu</button>
+        <button class="second" onClick={accueil}>Accueil</button>
+      </div>
       </div>
     </main>
   )

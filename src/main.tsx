@@ -5,6 +5,7 @@ import '@fontsource/atkinson-hyperlegible/700.css'
 import '@fontsource/bricolage-grotesque/700.css'
 import '@fontsource/bricolage-grotesque/800.css'
 import './style.css'
+import './ecrans.css'
 import { App } from './ui/App'
 import { lancerSurprises } from './lib/surprises'
 

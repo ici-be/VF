@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'preact/hooks'
 import { contenu, type Vocabulaire } from '../lib/mots'
 import { NavHaut } from './Navigation'
 import {
-  EXERCICES, aReviser, bornesPages, chapitreSeul, cleChapitre, exercice, motsChoisis, SEP, tailleSerie,
+  EXERCICES, aReviser, bornesPages, chapitreSeul, cleChapitre, exercice, SEP, tailleSerie,
   type ExerciceId, type Ordre, type Reglages, type Sens,
 } from '../lib/reglages'
 import type { Chargement } from './App'
+import type { ComponentChildren } from 'preact'
 import { apparence, langueMatiere } from '../lib/apparence'
 import { recordDeJours, RECOMPENSES } from '../lib/progression'
 import { lire, ecrire } from '../lib/stockage'
@@ -17,22 +18,33 @@ import { interroDe } from '../lib/interro'
 import { BoutonUtilisateur } from './Utilisateur'
 import { TEMPS } from '../lib/conjugaison'
 import { IconeExercice } from './icones'
-import { ArrowRight, CalendarCheck, CloudOff, Play, Volume2, VolumeX } from 'lucide-preact'
+import { ArrowLeft, ArrowRight, CalendarCheck, CloudOff, Play, Volume2, VolumeX } from 'lucide-preact'
 import { ChoixMatieres } from './ChoixMatieres'
 import { DateInterro, Pages } from './ChapitreSeul'
 import { CopierLien } from './CopierLien'
 import { Scene } from './Scene'
 import { sauter } from '../lib/mascottes'
-import { Logo, MotExemple } from './Marque'
+import { Logo } from './Marque'
+import { Semaine } from './Semaine'
+import { useLarge } from '../lib/ecran'
 
 export { nomChapitre } from './Matieres'
-import { nomChapitre, NomsMatieres } from './Matieres'
+import { nomChapitre } from './Matieres'
 import { leconsDe } from '../lib/lecons'
 import { CasterLecon, Telecommande } from './Telecommande'
 
 // les exercices les plus utiles d'abord ; les jeux, de/het et l'oral à part ; le reste (propre à une matière) dans « Spécial »
 const REVISER: ExerciceId[] = ['defilement', 'qcm', 'ecrit', 'definitions', 'questions', 'trous', 'dictee']
 const AUTRES: ExerciceId[] = ['motscroises', 'dehet', 'oral']
+/** Sous le nom de l'exercice, sur ordinateur : en quoi il consiste, en quelques mots (la description complète est dans l'infobulle). */
+const AIDES: Record<ExerciceId, string> = {
+  defilement: 'Je réponds dans ma tête', qcm: 'Une réponse parmi quatre', ecrit: 'Je tape la traduction', definitions: 'De la définition au mot',
+  questions: 'Comme à l’interro', trous: 'Je complète la phrase', dictee: 'J’écoute et j’écris',
+  motscroises: 'La grille à remplir', dehet: 'Trouver l’article', oral: 'Je réponds au micro',
+  conjugaison: 'À toutes les personnes', primitifs: 'komen, kwam, gekomen', interrogatif: 'Slaap jij?', getallen: 'En lettres ou en chiffres',
+  eeuwen: 'De l’année au siècle', bronnen: 'Classer une source', calcul: 'Toujours de nouveaux calculs', natures: 'Nom, verbe, pronom…',
+  voornaamwoorden: 'hij of hem, zijn of haar', aimer: 'houden van, lusten, graag', woordvolgorde: 'L’ordre dans la phrase', meervoud: 'Mettre au pluriel',
+}
 type Onglet = 'reviser' | 'special' | 'autres'
 const ONGLETS: { id: Onglet; nom: string; court: string; ids: ExerciceId[] }[] = [
   { id: 'reviser', nom: 'Réviser', court: 'Réviser', ids: REVISER },
@@ -86,25 +98,27 @@ interface Props {
   /** « Réviser aujourd'hui » : la séance du jour, toutes matières confondues */
   reviserAujourdhui: () => void
   nbDuJour: number
+  /** téléphone : 'matiere' (choisir la matière) puis 'exercice' (l'exercice et les chapitres) ; sur ordinateur, tout est sur une page */
+  etape?: 'matiere' | 'exercice'
+  versExercice?: () => void
+  versMatieres?: () => void
 }
 
-function useLarge(): boolean {
-  const requete = '(min-width: 1000px)'
-  const [large, setLarge] = useState(() => matchMedia(requete).matches)
-  useEffect(() => {
-    const m = matchMedia(requete)
-    const f = () => setLarge(m.matches)
-    m.addEventListener('change', f)
-    return () => m.removeEventListener('change', f)
-  }, [])
-  return large
+/** Un réglage : une liste déroulante, dans le bandeau de la matière. */
+function Choisir({ nom, valeur, options, change }: { nom: string; valeur: string | number; options: { v: string | number; t: string; aide?: string }[]; change: (v: string) => void }) {
+  return (
+    <select class="reglage" aria-label={nom} title={nom} value={String(valeur)} onChange={e => change((e.target as HTMLSelectElement).value)}>
+      {options.map(o => <option value={String(o.v)} title={o.aide}>{o.t}</option>)}
+    </select>
+  )
 }
 
-export function Accueil({ voc, chargement, actualiser, reglages: r, setReglages, lancer, liste, suivi, reviserAujourdhui, nbDuJour }: Props) {
+export function Accueil({ voc, chargement, actualiser, reglages: r, setReglages, lancer, liste, suivi, reviserAujourdhui, nbDuJour, etape = 'matiere', versExercice = () => {}, versMatieres = () => {} }: Props) {
   const large = useLarge()
+  // « Combiner » : chaque clic ajoute ou retire une matière, au lieu d'en changer
+  const [combiner, setCombiner] = useState(false)
   const maj = (p: Partial<Reglages>) => setReglages({ ...r, ...p })
   const ex = exercice(r.exercice)
-  const choisis = motsChoisis(voc, r)
   const dispo = aReviser(voc, r, ex).length
   const unite = uniteDe(ex)
   // la conjugaison et les nombres n'existent que dans Nederlands : leurs exercices n'apparaissent que si cette matière est choisie
@@ -178,10 +192,14 @@ export function Accueil({ voc, chargement, actualiser, reglages: r, setReglages,
     const ex2 = [exercice('qcm'), ...EXERCICES].find(e => !e.jeu && aReviser(voc, r2, e).length > 0)
     maj(ex2 ? { ...p, exercice: ex2.id } : p)
   }
-  // un clic choisit cette matière seule ; « + » l'ajoute aux autres, « − » la retire
-  const choisirMatiere = (nom: string) => avecChoix({ matieres: [nom] })
-  const ajouterMatiere = (nom: string) => avecChoix({ matieres: [...r.matieres, nom] })
-  const retirerMatiere = (nom: string) => { if (r.matieres.length > 1) avecChoix({ matieres: r.matieres.filter(m => m !== nom) }) }
+  // un clic choisit cette matière seule (et passe à l'exercice, sur téléphone) ; en combinant, il l'ajoute ou la retire
+  const clicMatiere = (nom: string) => {
+    if (!combiner) {
+      avecChoix({ matieres: [nom] })
+      if (!large) versExercice()
+    } else if (!r.matieres.includes(nom)) avecChoix({ matieres: [...r.matieres, nom] })
+    else if (r.matieres.length > 1) avecChoix({ matieres: r.matieres.filter(m => m !== nom) })
+  }
   const basculerChapitre = (cle: string) =>
     avecChoix({ chapitres: r.chapitres.includes(cle) ? r.chapitres.filter(c => c !== cle) : [...r.chapitres, cle] })
   const tousChapitres = (matiere: string) => avecChoix({ chapitres: r.chapitres.filter(c => !c.startsWith(matiere + SEP)) })
@@ -190,7 +208,7 @@ export function Accueil({ voc, chargement, actualiser, reglages: r, setReglages,
   const bornes = seul && bornesPages(voc, seul.matiere, seul.chapitre)
 
   const blocChapitres = (
-      <section class="bloc">
+      <section class="bloc chapitres">
         <h2>Chapitres</h2>
         {voc.matieres.filter(m => r.matieres.includes(m.nom)).map(m => {
           const coches = r.chapitres.filter(c => c.startsWith(m.nom + SEP))
@@ -227,172 +245,165 @@ export function Accueil({ voc, chargement, actualiser, reglages: r, setReglages,
         })}
       </section>
   )
-  const blocReglages = (
-      <section class="bloc reglages-bloc">
-        <h2>Réglages</h2>
-        <div class="reglages">
-          {/* combien de mots, et lesquels (avec les chapitres, c'est le choix des mots à réviser) */}
-          <div class="reglage">
-            <span class="lbl">Combien</span>
-            <div class="segment" role="group" aria-label={`Combien de ${unite}s ?`}>
-              {/* un exercice fabriqué invente ses questions : pas de « Tous » (20 par défaut) */}
-              {NOMBRES.filter(n => n > 0 || !ex.pourMatiere).map(n => <button aria-pressed={r.nombre === n || (!r.nombre && !!ex.pourMatiere && n === 20)} onClick={() => maj({ nombre: n })} title={n ? nombre(n, unite) : `Tous les ${unite}s`}>{n ? nombre(n, unite) : 'Tous'}</button>)}
-            </div>
-          </div>
-          <div class="reglage">
-            <span class="lbl">Lesquels</span>
-            <div class="segment" role="group" aria-label={`Quels ${unite}s ?`}>
-              {ORDRES.map(o => <button aria-pressed={r.ordre === o.id} onClick={() => maj({ ordre: o.id })} title={o.aide}>{o.nom}</button>)}
-            </div>
-          </div>
-          {ex.avecSens && avecSens && (
-            <div class="reglage">
-              <span class="lbl">Sens</span>
-              <div class="segment">
-                {SENS.map(s => <button aria-pressed={r.sens === s.id} onClick={() => maj({ sens: s.id })}>{nomSens(s.id, ex.id)}</button>)}
-              </div>
-            </div>
-          )}
-          {ex.avecTemps && (
-            <div class="reglage">
-              <span class="lbl">Temps</span>
-              <div class="segment">
-                {TEMPS.map(t => <button aria-pressed={r.temps === t.id} onClick={() => maj({ temps: t.id })} title={t.aide}>{t.nom}</button>)}
-                <button aria-pressed={r.temps === 'mix'} onClick={() => maj({ temps: 'mix' })}>Mélangés</button>
-              </div>
-            </div>
-          )}
-          {ex.avecRepondre && (
-            <div class="reglage">
-              <span class="lbl">Réponse</span>
-              <div class="segment">
-                <button aria-pressed={r.repondre === 'choix'} onClick={() => maj({ repondre: 'choix' })}>Choisir parmi 4</button>
-                <button aria-pressed={r.repondre === 'ecrit'} onClick={() => maj({ repondre: 'ecrit' })}>{ex.surQuestions ? 'Dans ma tête' : 'Écrire le mot'}</button>
-              </div>
-            </div>
-          )}
-          {ex.avecVitesse && (
-            <div class="reglage">
-              <label for="delai">Réflexion <span class="valeur">{r.delai} s</span></label>
-              <input id="delai" type="range" min="1" max="15" step="1" value={r.delai}
-                onInput={e => maj({ delai: Number((e.target as HTMLInputElement).value) })} />
-            </div>
-          )}
-          {/* la voix se coupe avec le bouton du son, en haut à droite pendant l'exercice */}
-          {(r.exercice === 'ecrit' || r.exercice === 'dictee' || (r.exercice === 'definitions' && r.repondre === 'ecrit')) && (
-            <div class="reglage">
-              <label class="case"><input id="article" type="checkbox" checked={r.exigerArticle} onChange={e => maj({ exigerArticle: (e.target as HTMLInputElement).checked })} /> Exiger l’article (de / het)</label>
-            </div>
-          )}
-        </div>
-      </section>
+  // les réglages de l'exercice, dans le bandeau de la matière
+  const nombres = NOMBRES.filter(n => n > 0 || !ex.pourMatiere)   // un exercice fabriqué invente ses questions : pas de « Tous » (20 par défaut)
+  const reglages = (
+    <div class="reglages" role="group" aria-label="Réglages">
+      <Choisir nom={`Combien de ${unite}s`} valeur={!r.nombre && ex.pourMatiere ? 20 : r.nombre} options={nombres.map(n => ({ v: n, t: n ? nombre(n, unite) : 'Tous' }))} change={v => maj({ nombre: Number(v) })} />
+      <Choisir nom={`Quels ${unite}s`} valeur={r.ordre} options={ORDRES.map(o => ({ v: o.id, t: o.nom, aide: o.aide }))} change={v => maj({ ordre: v as Ordre })} />
+      {ex.avecSens && avecSens && <Choisir nom="Sens" valeur={r.sens} options={SENS.map(x => ({ v: x.id, t: nomSens(x.id, ex.id) }))} change={v => maj({ sens: v as Sens })} />}
+      {ex.avecTemps && <Choisir nom="Temps" valeur={r.temps} options={[...TEMPS.map(t => ({ v: t.id, t: t.nom, aide: t.aide })), { v: 'mix', t: 'Temps mélangés' }]} change={v => maj({ temps: v as Reglages['temps'] })} />}
+      {ex.avecRepondre && <Choisir nom="Réponse" valeur={r.repondre} options={[{ v: 'choix', t: 'Choisir parmi 4' }, { v: 'ecrit', t: ex.surQuestions ? 'Dans ma tête' : 'Écrire le mot' }]} change={v => maj({ repondre: v as Reglages['repondre'] })} />}
+      {ex.avecVitesse && <Choisir nom="Temps de réflexion" valeur={r.delai} options={Array.from({ length: 15 }, (_, i) => ({ v: i + 1, t: `${i + 1} s de réflexion` }))} change={v => maj({ delai: Number(v) })} />}
+      {/* la voix se coupe avec le bouton du son, en haut à droite pendant l'exercice */}
+      {(r.exercice === 'ecrit' || r.exercice === 'dictee' || (r.exercice === 'definitions' && r.repondre === 'ecrit')) && (
+        <label class="reglage case"><input id="article" type="checkbox" checked={r.exigerArticle} onChange={e => maj({ exigerArticle: (e.target as HTMLInputElement).checked })} /> Exiger de / het</label>
+      )}
+    </div>
   )
 
-  return (
-    <main class={`page accueil ${nbDuJour > 0 ? 'a-reviser' : ''}`}>
-      <div class="haut">
-      <header class="entete">
-        <Logo />
-        <div class="marque">
-          <h1>Woord<span class="nl">jes</span></h1>
-          <MotExemple mots={choisis} />
-        </div>
-        <NavHaut voc={voc} nbDuJour={nbDuJour} aller={{ accueil: () => {}, reviser: reviserAujourdhui, nouveaux: () => liste('nouveaux'), mots: () => liste('tous'), suivi }} />
-        <div class="ronds-entete">
-          {/* l'utilisateur (son initiale) : ses exercices le suivent d'un appareil à l'autre */}
-          <BoutonUtilisateur />
-          {/* le son des exercices, à couper ou remettre avant de commencer (le même bouton qu'en exercice) */}
-          <button class="icone son-accueil" onClick={() => maj({ voix: !r.voix })} aria-pressed={r.voix}
-            title={r.voix ? 'Couper le son des exercices' : 'Remettre le son des exercices'} aria-label={r.voix ? 'Couper le son des exercices' : 'Remettre le son des exercices'}>
-            {r.voix ? <Volume2 size={20} strokeWidth={2.2} /> : <VolumeX size={20} strokeWidth={2.2} />}
-          </button>
-        </div>
-      </header>
-      {/* la mise à jour des mots ne se voit que si elle traîne (fin trait en haut) ou échoue (pastille) ; la date est dans Suivi */}
-      {chargement.etat === 'chargement' && <div class="chargement-mots" role="status" aria-label="Mise à jour des mots" />}
-      {chargement.etat === 'hors-ligne' && (
-        <p class="hors-ligne" role="status" title={`${chargement.message} Copie du ${dateCourte(voc.misAJour)} utilisée.`}>
-          <CloudOff size={15} strokeWidth={2} aria-hidden="true" />Hors ligne
-          <button onClick={actualiser}>Réessayer</button>
-        </p>
-      )}
+  // la matière choisie, en grand : une par son nom, deux par leurs deux noms, davantage par leur nombre
+  const noms = r.matieres.map(n => apparence(n))
+  const teinte = noms[0]?.mascotte ? `teinte-${noms[0].mascotte}` : ''
+  const titre = noms.length > 2 ? `${noms.length} matières` : noms.map(a => a.titre).join(' + ')
+  const chapitresChoisis = voc.matieres.filter(m => r.matieres.includes(m.nom)).flatMap(m => m.chapitres.filter(c => r.chapitres.includes(cleChapitre(m.nom, c)))).map(nomChapitre)
+  const precision = chapitresChoisis.length === 1 ? chapitresChoisis[0] : chapitresChoisis.length > 1 ? `${chapitresChoisis.length} chapitres`
+    : noms.length > 1 ? noms.map(a => a.titre).join(', ') : ''
+  const rien = dispo === 0 && (
+    <p class="alerte" role="status">Rien à réviser avec ce choix : il faut {{ dehet: 'des noms avec de/het', definitions: 'des mots avec une définition', trous: 'des mots avec un exemple', conjugaison: 'le chapitre Conjugaison de Nederlands', primitifs: 'le chapitre Conjugaison de Nederlands', interrogatif: 'le chapitre Conjugaison de Nederlands', getallen: 'la matière Nederlands', questions: 'des questions de cours (onglet « Vragen » du tableau)' }[ex.id as string] ?? 'des mots'}.</p>
+  )
+  const boutonCommencer = (
+    <button class="go lancer" onClick={commencer} disabled={dispo === 0} title={resume(voc, r)}>Commencer<ArrowRight size={24} strokeWidth={2.4} aria-hidden="true" /></button>
+  )
+  const bandeau = (
+    <section class={`reprendre ${teinte}`} aria-label="Série choisie">
+      {!large && <button class="rond retour" onClick={versMatieres} aria-label="Retour aux matières"><ArrowLeft size={22} aria-hidden="true" /></button>}
+      <div class="resume">
+        <h2>{titre}</h2>
+        <p class="detail"><b>{ex.nom}</b>{ex.beta && <span class="beta">bêta</span>}{precision && <span class="precision">{precision}</span>}<CopierLien r={r} /></p>
+        {rien}
       </div>
-
-      {nouvelle && (
-        <div class="bandeau-recompense" role="status">
-          <span><b>Nouvelle surprise gagnée : {nouvelle.nom} !</b> {nouvelle.jours} jours de révision d’affilée. {nouvelle.texte}</span>
-          <button class="icone" onClick={() => setNouvelle(null)} aria-label="Fermer">✕</button>
-        </div>
-      )}
-      {/* téléphone : la révision du jour est l'action principale tant qu'il en reste (sur ordinateur, elle est dans l'en-tête) */}
-      {nbDuJour > 0 && (
-        <button class="go jour-accueil" onClick={reviserAujourdhui}>
-          <CalendarCheck size={20} strokeWidth={2} aria-hidden="true" />Réviser aujourd’hui <span class="n">{nombre(nbDuJour, 'carte')}</span>
-        </button>
-      )}
-      <section class="reprendre" aria-label="Exercice choisi">
-        <Scene matieres={r.matieres} />
-        <Scene matieres={r.matieres} petit />
-        <div class="resume">
-          <p class="titre"><IconeExercice id={ex.id} taille={22} />{ex.nom}{ex.beta && <span class="beta">bêta</span>}<CopierLien r={r} /></p>
-          {/* plusieurs matières : une par ligne, sans la description ; le sens et le nombre sont dans le bouton */}
-          <p class={`detail ${r.matieres.length > 1 ? 'plusieurs' : ''}`}><NomsMatieres voc={voc} r={r} aLaLigne /></p>
-          {/* rien à réviser : l'explication prend la place de la description, sans décaler la page */}
-          {dispo === 0
-            ? <p class="description-exercice alerte" role="status">Rien à réviser avec ce choix : il faut {{ dehet: 'des noms avec de/het', definitions: 'des mots avec une définition', trous: 'des mots avec un exemple', conjugaison: 'le chapitre Conjugaison de Nederlands', primitifs: 'le chapitre Conjugaison de Nederlands', interrogatif: 'le chapitre Conjugaison de Nederlands', getallen: 'la matière Nederlands', questions: 'des questions de cours (onglet « Vragen » du tableau)' }[ex.id as string] ?? 'des mots'}.</p>
-            : r.matieres.length === 1 && <p class="description-exercice">{ex.description}</p>}
-        </div>
-        <button class="go lancer" onClick={commencer} disabled={dispo === 0}>
-          <span class="textes">
-            <span class="titre-bouton">Commencer</span>
-            <span class="sous-bouton">{resume(voc, r)}</span>
-          </span>
-          <span class="fleche" aria-hidden="true"><ArrowRight size={20} strokeWidth={2.4} /></span>
-        </button>
-      </section>
-
-      {/* grand écran : matière à gauche ; exercice, chapitres, mots et réglages à droite ;
-          téléphone : dans l'ordre de lecture (matière, chapitres, mots, exercice, réglages) */}
-      <div class="accueil-corps">
-        <div class="col-choix">
-      <section class="bloc">
-        <h2>Matière <span class="indice-titre">+ pour en réviser plusieurs</span></h2>
-        <ChoixMatieres voc={voc} choisies={r.matieres} choisir={choisirMatiere} ajouter={ajouterMatiere} retirer={retirerMatiere} />
-        <p class="astuce gauche astuce-matiere">Un clic choisit la matière. <b>+</b> pour réviser plusieurs matières ensemble.</p>
-      </section>
-      {!large && blocChapitres}
-        </div>
-        <div class="col-exercice">
-      <section class="bloc">
+      <Scene matieres={r.matieres} petit={!large} />
+      {reglages}
+      {large && boutonCommencer}
+    </section>
+  )
+  const blocExercices = (
+    <section class="bloc exercices">
+      <div class="titre-onglets">
         <h2>Exercice</h2>
         <div class="onglets" role="tablist" aria-label="Familles d'exercices" onKeyDown={auClavier}>
           {onglets.map(o => (
             <button role="tab" id={`onglet-${o.id}`} class="onglet" aria-selected={o === ongletActif} aria-controls="exercices" tabIndex={o === ongletActif ? 0 : -1} onClick={() => setOnglet(o.id)}>
-              {o.id === 'special'
-                ? <><span class="long">Spécial{avecSpeciaux.length === 1 && ` ${apparence(avecSpeciaux[0].nom).titre}`}</span><span class="court">Spécial</span></>
-                : <><span class="long">{o.nom}</span><span class="court">{o.court}</span></>}
+              {!large ? o.court : o.id === 'special' && avecSpeciaux.length === 1 ? `Spécial ${apparence(avecSpeciaux[0].nom).titre}` : o.nom}
               {o !== ongletActif && o.exercices.includes(ex) && <span class="point" title="L'exercice choisi est ici" />}
             </button>
           ))}
         </div>
-        <div class="tuiles" role="tabpanel" id="exercices" aria-labelledby={`onglet-${ongletActif.id}`}>
-          {ongletActif.exercices.map(e => {
-            const n = aReviser(voc, r, e).length
-            return (
-              <button class="tuile" aria-pressed={r.exercice === e.id} onClick={() => maj({ exercice: e.id })} disabled={n === 0}
-                title={n === 0 ? `${e.description} (rien à réviser avec ce choix de matière et de chapitres)` : e.description}>
-                <IconeExercice id={e.id} />
-                <b>{e.nom}{e.beta && <span class="beta">bêta</span>}</b>
-              </button>
-            )
-          })}
-        </div>
-      </section>
-      {/* les réglages en bas, sous l'exercice (et les chapitres sur grand écran) */}
-      {large && blocChapitres}
-      {blocReglages}
-        </div>
       </div>
+      <div class="tuiles" role="tabpanel" id="exercices" aria-labelledby={`onglet-${ongletActif.id}`}>
+        {ongletActif.exercices.map(e => {
+          const n = aReviser(voc, r, e).length
+          return (
+            <button class="tuile" aria-pressed={r.exercice === e.id} onClick={() => maj({ exercice: e.id })} disabled={n === 0}
+              title={n === 0 ? `${e.description} (rien à réviser avec ce choix de matière et de chapitres)` : e.description}>
+              <IconeExercice id={e.id} taille={26} />
+              <span><b>{e.nom}{e.beta && <span class="beta">bêta</span>}</b><span class="aide">{AIDES[e.id]}</span></span>
+            </button>
+          )
+        })}
+      </div>
+    </section>
+  )
+
+  const marque = (enfants?: ComponentChildren) => <header class="marque"><Logo /><h1>Woordjes</h1>{enfants}</header>
+  const ronds = (
+    <div class="ronds">
+      {/* le son des exercices, à couper ou remettre avant de commencer (le même bouton qu'en exercice) */}
+      <button class="rond son-accueil" onClick={() => maj({ voix: !r.voix })} aria-pressed={r.voix}
+        title={r.voix ? 'Couper le son des exercices' : 'Remettre le son des exercices'} aria-label={r.voix ? 'Couper le son des exercices' : 'Remettre le son des exercices'}>
+        {r.voix ? <Volume2 size={21} aria-hidden="true" /> : <VolumeX size={21} aria-hidden="true" />}
+      </button>
+      {/* l'utilisateur (son initiale) : ses exercices le suivent d'un appareil à l'autre */}
+      <BoutonUtilisateur />
+    </div>
+  )
+  const messages = <>
+    {/* la mise à jour des mots ne se voit que si elle traîne (fin trait en haut) ou échoue (pastille) ; la date est dans Suivi */}
+    {chargement.etat === 'chargement' && <div class="chargement-mots" role="status" aria-label="Mise à jour des mots" />}
+    {chargement.etat === 'hors-ligne' && (
+      <p class="hors-ligne" role="status" title={`${chargement.message} Copie du ${dateCourte(voc.misAJour)} utilisée.`}>
+        <CloudOff size={15} strokeWidth={2} aria-hidden="true" />Hors ligne
+        <button onClick={actualiser}>Réessayer</button>
+      </p>
+    )}
+    {nouvelle && (
+      <div class="bandeau-recompense" role="status">
+        <span><b>Nouvelle surprise gagnée : {nouvelle.nom} !</b> {nouvelle.jours} jours de révision d’affilée. {nouvelle.texte}</span>
+        <button class="icone" onClick={() => setNouvelle(null)} aria-label="Fermer">✕</button>
+      </div>
+    )}
+  </>
+  const matieres = (montrerChoix: boolean) => <ChoixMatieres voc={voc} choisies={r.matieres} montrerChoix={montrerChoix} clic={clicMatiere} />
+
+  // ordinateur : les matières à gauche ; à droite, la série choisie, l'exercice et les chapitres
+  if (large) return (
+    <div class={`accueil large ${teinte}`}>
+      <aside>
+        {marque()}
+        <nav aria-label="Matières">{matieres(true)}</nav>
+        <button class="combiner" aria-pressed={combiner} onClick={() => setCombiner(c => !c)}>{combiner ? 'Terminé' : 'Combiner des matières'}</button>
+        <Semaine />
+      </aside>
+      <main>
+        <div class="haut">
+          {nbDuJour > 0 && (
+            <button class="jour-accueil" onClick={reviserAujourdhui} title="Une séance courte, toutes matières : ce qui est à revoir aujourd’hui et les erreurs récentes">
+              <CalendarCheck size={20} strokeWidth={2} aria-hidden="true" />Réviser aujourd’hui, {nombre(nbDuJour, 'carte')}
+            </button>
+          )}
+          <NavHaut voc={voc} aller={{ nouveaux: () => liste('nouveaux'), mots: () => liste('tous'), suivi }} />
+          {ronds}
+        </div>
+        {messages}
+        {bandeau}
+        {blocExercices}
+        {blocChapitres}
+      </main>
+    </div>
+  )
+
+  // téléphone, deuxième écran : l'exercice et les chapitres, « Commencer » toujours en bas
+  if (etape === 'exercice') return (
+    <main class={`accueil preparer ${teinte}`}>
+      {bandeau}
+      {blocExercices}
+      {blocChapitres}
+      <div class="bas-commencer">{boutonCommencer}</div>
+    </main>
+  )
+
+  // téléphone, premier écran : la révision du jour (ou reprendre où on en était), la semaine, les matières
+  return (
+    <main class="accueil matieres-accueil">
+      {marque(ronds)}
+      {messages}
+      <section class="jour-carte reprendre" aria-label={nbDuJour > 0 ? 'Aujourd’hui' : 'Reprendre'}>
+        <Scene matieres={r.matieres.slice(0, 1)} petit />
+        {nbDuJour > 0
+          ? <><h2>Aujourd’hui</h2><p>{nombre(nbDuJour, 'carte')} à revoir</p>
+              <button class="go jour-accueil" onClick={reviserAujourdhui} aria-label={`Réviser aujourd’hui, ${nombre(nbDuJour, 'carte')}`}>Réviser<ArrowRight size={21} strokeWidth={2.4} aria-hidden="true" /></button></>
+          : <><h2>Reprendre</h2><p>{ex.nom}, {titre}</p>
+              <button class="go" onClick={commencer} disabled={dispo === 0}>Commencer<ArrowRight size={21} strokeWidth={2.4} aria-hidden="true" /></button></>}
+      </section>
+      <Semaine />
+      <section class="bloc">
+        <div class="titre-onglets">
+          <h2>Choisir une matière</h2>
+          <button class="combiner" aria-pressed={combiner} onClick={() => { setCombiner(c => !c); if (combiner) versExercice() }}>{combiner ? 'Continuer' : 'Combiner'}</button>
+        </div>
+        {matieres(combiner)}
+      </section>
     </main>
   )
 }

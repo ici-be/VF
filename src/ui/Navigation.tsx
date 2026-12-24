@@ -25,8 +25,8 @@ export function nouveauxRecents(voc: Vocabulaire): number {
 const TITRE_REVISER = 'Une séance courte, toutes matières : ce qui est à revoir aujourd’hui et les erreurs récentes'
 const TITRE_SUIVI = 'Régularité, récompenses, ce qui est su, erreurs qui reviennent, changer d’appareil'
 
-/** Dans l'en-tête de l'accueil (ordinateur, tablette). */
-export function NavHaut({ voc, aller, nbDuJour }: { voc: Vocabulaire; aller: Aller; nbDuJour: number }) {
+/** En haut de l'accueil (ordinateur). */
+export function NavHaut({ voc, aller }: { voc: Vocabulaire; aller: Pick<Aller, 'nouveaux' | 'mots' | 'suivi'> }) {
   const nouveaux = nouveauxRecents(voc)
   // chaque lien arrondi au pixel entier : sinon icônes et textes tombent entre deux pixels (flous dans Firefox)
   const nav = useRef<HTMLElement>(null)
@@ -40,15 +40,12 @@ export function NavHaut({ voc, aller, nbDuJour }: { voc: Vocabulaire; aller: All
     // la fenêtre élargie, la tablette tournée : les liens cachés jusque-là avaient une largeur nulle
     addEventListener('resize', arrondir)
     return () => removeEventListener('resize', arrondir)
-  }, [nouveaux, nbDuJour])
+  }, [nouveaux])
   return (
     <nav class="nav-haut" aria-label="Pages" ref={nav}>
-      <span class="liens">
       {nouveaux > 0 && <button class="lien-nav" onClick={aller.nouveaux}><Sparkles size={20} strokeWidth={1.8} aria-hidden="true" />Nouveaux <span class="n">{nouveaux}</span></button>}
       <button class="lien-nav" onClick={aller.mots}><List size={20} strokeWidth={1.8} aria-hidden="true" />Mots</button>
       <button class="lien-nav" onClick={aller.suivi} title={TITRE_SUIVI}><ChartColumn size={20} strokeWidth={1.8} aria-hidden="true" />Suivi</button>
-      </span>
-      {nbDuJour > 0 && <button class="go jour" onClick={aller.reviser} title={TITRE_REVISER}><CalendarCheck size={20} strokeWidth={2} aria-hidden="true" />Réviser aujourd’hui · {nbDuJour}</button>}
     </nav>
   )
 }
@@ -61,7 +58,7 @@ export function NavBas({ voc, aller, nbDuJour, page }: { voc: Vocabulaire; aller
     <>
       <div class="espace-nav-bas" aria-hidden="true" />
       <nav class="nav-bas" aria-label="Pages">
-        <button {...onglet('accueil')} onClick={aller.accueil}><House size={22} strokeWidth={2} aria-hidden="true" />Accueil</button>
+        <button {...onglet('accueil')} onClick={aller.accueil}><span class="ic"><House size={22} strokeWidth={2} aria-hidden="true" /></span>Accueil</button>
         <button class="reviser" onClick={aller.reviser} disabled={nbDuJour === 0} title={nbDuJour ? TITRE_REVISER : 'Rien à réviser aujourd’hui'}>
           <span class="ic"><CalendarCheck size={22} strokeWidth={2} aria-hidden="true" />{nbDuJour > 0 && <span class="badge">{nbDuJour}</span>}</span>Réviser
         </button>
@@ -70,8 +67,8 @@ export function NavBas({ voc, aller, nbDuJour, page }: { voc: Vocabulaire; aller
             <span class="ic"><Sparkles size={22} strokeWidth={2} aria-hidden="true" /><span class="badge bleu">{nouveaux}</span></span>Nouveaux
           </button>
         )}
-        <button {...onglet('mots')} onClick={aller.mots}><List size={22} strokeWidth={2} aria-hidden="true" />Mots</button>
-        <button {...onglet('suivi')} onClick={aller.suivi}><ChartColumn size={22} strokeWidth={2} aria-hidden="true" />Suivi</button>
+        <button {...onglet('mots')} onClick={aller.mots}><span class="ic"><List size={22} strokeWidth={2} aria-hidden="true" /></span>Mots</button>
+        <button {...onglet('suivi')} onClick={aller.suivi}><span class="ic"><ChartColumn size={22} strokeWidth={2} aria-hidden="true" /></span>Suivi</button>
       </nav>
     </>
   )

@@ -178,7 +178,7 @@ vérifie dans le cours, propose les corrections, les applique après accord
 
 L'icône 🔗 discrète à côté du nom de l'exercice, sur l'accueil, copie un **lien court**
 (`https://ici.be/VF/z/G8T9`) vers les réglages en cours (matières, chapitres, pages, exercice,
-sens, nombre de mots, réponse, voix…). Qui l'ouvre arrive sur l'accueil avec ces réglages, qui
+sens, nombre de mots, réponse, voix…). Qui l'ouvre arrive sur l'accueil (sur téléphone, sur l'écran de l'exercice) avec ces réglages, qui
 restent ensuite les siens. Le script du tableau garde le lien long (`#r=…`) un peu plus d'un mois
 sous ce code ; sans réseau (ou script pas encore redéployé), c'est le lien long qui est copié.
 Le lien de transfert de Suivi est raccourci de la même façon.
@@ -274,6 +274,9 @@ Les appareils reçoivent la nouvelle version au lancement suivant.
 
 - `src/lib/` : la logique sans interface (lecture du tableau, correction, progression, séries)
 - `src/ui/` : les écrans (accueil, exercices, fin, liste)
+- `src/ecrans.css` : l'aspect de l'accueil, de l'exercice et du bilan (une couleur par matière, `--bord` foncée et
+  `--teinte` pâle, définies dans `src/style.css` ; le jaune `--flamme` pour l'action principale). Sous 1000 px de large,
+  l'accueil est en deux temps : la matière, puis l'exercice et les chapitres
 - `outils/voix.py` : prépare les voix (mp3)
 - `outils/dessins.py` : les dessins des définitions de géométrie (`src/data/dessins.json`), montrés dans la liste des mots et l'exercice Définitions
 - `outils/ajouter-definitions.gs` : script ponctuel pour le tableau (colonnes Définition / Exemple)

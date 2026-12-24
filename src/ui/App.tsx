@@ -21,6 +21,7 @@ import { Fin } from './Fin'
 import { Liste, type Vue } from './Liste'
 import { MotsCroises } from './MotsCroises'
 import { exercice } from '../lib/reglages'
+import { estLarge } from '../lib/ecran'
 import type { Mot } from '../lib/mots'
 
 export type Chargement =
@@ -30,6 +31,8 @@ export type Chargement =
 
 type Ecran =
   | { nom: 'accueil' }
+  /** téléphone : la matière est choisie, on choisit l'exercice et les chapitres (sur ordinateur, tout est sur l'accueil) */
+  | { nom: 'preparer' }
   /** jour : la séance « Réviser aujourd'hui » (chaque carte a son exercice) */
   | { nom: 'seance'; serie: Carte[]; cle: number; jour?: boolean }
   | { nom: 'fin'; bilan: Bilan; jour?: boolean }
@@ -46,11 +49,15 @@ function avecRates(voc: Vocabulaire | null): Vocabulaire | null {
   return voc
 }
 
+/** Un permalien (#r=…) ouvre ses réglages : sur téléphone, directement l'écran où ils se voient. */
+const ecranDuLien = (): Ecran => ({ nom: estLarge() ? 'accueil' : 'preparer' })
+
 export function App() {
   const [voc, setVoc] = useState<Vocabulaire | null>(null)
   const [chargement, setChargement] = useState<Chargement>({ etat: 'chargement' })
+  // avant chargerReglages, qui nettoie l'adresse
+  const [ecran, setEcran] = useState<Ecran>(() => (reglagesDuLien(location.hash) ? ecranDuLien() : { nom: 'accueil' }))
   const [reglages, setReglagesBruts] = useState<Reglages>(() => chargerReglages(null))
-  const [ecran, setEcran] = useState<Ecran>({ nom: 'accueil' })
 
   // les traductions montrées au survol des mots néerlandais (questions, définitions)
   if (voc) glossaire(voc)
@@ -194,14 +201,18 @@ export function App() {
     const lien = () => {
       if (!reglagesDuLien(location.hash)) return
       setReglagesBruts(chargerReglages(voc))
-      setEcran({ nom: 'accueil' })
+      setEcran(ecranDuLien())
     }
     addEventListener('hashchange', lien)
     return () => removeEventListener('hashchange', lien)
   }, [voc])
 
+  // quitter une série ramène là d'où elle est partie (téléphone : l'écran de l'exercice)
+  const depart = useRef<'accueil' | 'preparer'>('accueil')
+  const quitter = () => setEcran({ nom: depart.current })
   const lancer = (serie?: Carte[]) => {
     if (!voc) return
+    if (ecran.nom === 'preparer' || ecran.nom === 'accueil') depart.current = ecran.nom
     if (exercice(reglages.exercice).jeu) {
       // une trentaine de mots (les plus utiles d'abord, selon « Quels mots ? ») parmi lesquels la grille choisit
       const cartes = serie ?? construireSerie(aReviser(voc, reglages), { ...reglages, nombre: 30 })
@@ -229,7 +240,10 @@ export function App() {
 
   // « Réviser aujourd'hui » : la séance du jour, toutes matières confondues
   const nbDuJour = aReviserAujourdhui(voc).length
-  const reviserAujourdhui = (serie?: Carte[]) => setEcran({ nom: 'seance', serie: serie ?? aReviserAujourdhui(voc), cle: Date.now(), jour: true })
+  const reviserAujourdhui = (serie?: Carte[]) => {
+    depart.current = 'accueil'
+    setEcran({ nom: 'seance', serie: serie ?? aReviserAujourdhui(voc), cle: Date.now(), jour: true })
+  }
 
   const vue = (() => {
   switch (ecran.nom) {
@@ -246,12 +260,12 @@ export function App() {
           voc={voc}
           reglages={reglages}
           setReglages={setReglages}
-          quitter={() => setEcran({ nom: 'accueil' })}
+          quitter={quitter}
           terminer={bilan => setEcran({ nom: 'fin', bilan, jour: ecran.jour })}
         />
       )
     case 'jeu':
-      return <MotsCroises key={ecran.cle} mots={ecran.mots} reglages={reglages} quitter={() => setEcran({ nom: 'accueil' })} rejouer={() => lancer()} />
+      return <MotsCroises key={ecran.cle} mots={ecran.mots} reglages={reglages} quitter={quitter} rejouer={() => lancer()} />
     case 'fin':
       return (
         <Fin
@@ -278,6 +292,9 @@ export function App() {
           suivi={() => setEcran({ nom: 'suivi' })}
           reviserAujourdhui={() => reviserAujourdhui()}
           nbDuJour={nbDuJour}
+          etape={ecran.nom === 'preparer' ? 'exercice' : 'matiere'}
+          versExercice={() => { setEcran({ nom: 'preparer' }); scrollTo(0, 0) }}
+          versMatieres={() => setEcran({ nom: 'accueil' })}
         />
       )
   }

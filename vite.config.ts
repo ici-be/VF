@@ -15,8 +15,8 @@ export default defineConfig({
         short_name: 'Woordjes',
         description: 'Réviser le vocabulaire néerlandais et les cours d’immersion',
         lang: 'fr',
-        theme_color: '#1f5fbf',
-        background_color: '#f6f8fb',
+        theme_color: '#f1efe9',
+        background_color: '#f1efe9',
         display: 'standalone',
         start_url: './',
         icons: [

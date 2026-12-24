@@ -87,6 +87,32 @@ describe('accueil et suivi', () => {
     expect(racine.querySelector('.jour-accueil')!.textContent).toContain('3 cartes')
     expect(racine.querySelector('.date-interro')).not.toBeNull()
   })
+  it('téléphone : la matière, puis l’exercice ; « Combiner » ajoute une matière sans quitter l’écran', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: false, addEventListener: () => {}, removeEventListener: () => {} }))
+    const setReglages = vi.fn(), versExercice = vi.fn(), lancer = vi.fn()
+    monter(accueil(reglages(), { setReglages, versExercice, lancer }))
+    expect(racine.querySelector('[role=tab]')).toBeNull()
+    act(() => bouton('Combiner')!.click())
+    act(() => bouton('Religion')!.click())
+    expect(setReglages.mock.lastCall![0].matieres).toEqual(['NW Biologie', 'Religion'])
+    expect(versExercice).not.toHaveBeenCalled()
+    act(() => bouton('Continuer')!.click())
+    expect(versExercice).toHaveBeenCalledTimes(1)
+    act(() => bouton('Religion')!.click())
+    expect(setReglages.mock.lastCall![0].matieres).toEqual(['Religion'])
+    expect(versExercice).toHaveBeenCalledTimes(2)
+    monter(accueil(reglages(), { etape: 'exercice', lancer }))
+    expect(racine.querySelectorAll('[role=tab]').length).toBeGreaterThan(0)
+    expect(bouton('Commencer')).toBeDefined()
+  })
+  it('les réglages en listes déroulantes', () => {
+    const setReglages = vi.fn()
+    monter(accueil(reglages(), { setReglages }))
+    const combien = racine.querySelector<HTMLSelectElement>('select[aria-label="Combien de mots"]')!
+    combien.value = '30'
+    act(() => { combien.dispatchEvent(new Event('change', { bubbles: true })) })
+    expect(setReglages.mock.lastCall![0].nombre).toBe(30)
+  })
   it('le suivi dit ce qui est envoyé, selon qu’un prénom est choisi', () => {
     const page = () => <Suivi voc={voc} retour={() => {}} reviser={() => {}} nbDuJour={0} parents={() => {}} />
     monter(page())

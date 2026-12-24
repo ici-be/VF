@@ -28,26 +28,27 @@ function etincelle(scene: HTMLElement, x: number, y: number) {
     .finished.then(() => s.remove())
 }
 
-/** Passage de relais entre deux mascottes (distances pour une mascotte de 88 px de large). */
+/** Passage de relais entre deux mascottes (distances pour une mascotte de 88 px de large, à l'échelle de celle-ci). */
 async function relais(scene: HTMLElement, ancien: HTMLElement, nouveau: HTMLElement) {
+  const k = (ancien.clientWidth || 88) / 88, x = (n: number) => `translateX(${n * k}px)`
   // pendant la course, les deux mascottes sont placées librement (au centre, en bas)
   ancien.classList.add('en-course')
   nouveau.classList.add('en-course', 'court', 'sans-flambeau')
-  nouveau.style.transform = 'translateX(-170px)'
+  nouveau.style.transform = x(-170)
   scene.appendChild(nouveau)
   ancien.classList.add('vers-gauche')
   await Promise.all([
-    ancien.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(27px)' }], { duration: 420, easing: 'ease-out', fill: 'forwards' }).finished,
-    nouveau.animate([{ transform: 'translateX(-170px)' }, { transform: 'translateX(-28px)' }], { duration: 520, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' }).finished,
+    ancien.animate([{ transform: 'translateX(0)' }, { transform: x(27) }], { duration: 420, easing: 'ease-out', fill: 'forwards' }).finished,
+    nouveau.animate([{ transform: x(-170) }, { transform: x(-28) }], { duration: 520, easing: 'cubic-bezier(.2,.7,.3,1)', fill: 'forwards' }).finished,
   ])
   ancien.classList.add('sans-flambeau')
   nouveau.classList.remove('sans-flambeau')
-  etincelle(scene, scene.clientWidth / 2 - 2, scene.clientHeight - 64)
+  etincelle(scene, scene.clientWidth / 2 - 2, scene.clientHeight - 64 * k)
   ancien.classList.remove('vers-gauche')
   ancien.classList.add('court')
-  ancien.animate([{ transform: 'translateX(27px)' }, { transform: 'translateX(200px)' }], { duration: 600, easing: 'ease-in', fill: 'forwards' })
+  ancien.animate([{ transform: x(27) }, { transform: x(200) }], { duration: 600, easing: 'ease-in', fill: 'forwards' })
     .finished.then(() => ancien.remove())
-  await nouveau.animate([{ transform: 'translateX(-28px)' }, { transform: 'translateX(0)' }], { duration: 420, easing: 'ease-out', fill: 'forwards' }).finished
+  await nouveau.animate([{ transform: x(-28) }, { transform: 'translateX(0)' }], { duration: 420, easing: 'ease-out', fill: 'forwards' }).finished
   nouveau.getAnimations().forEach(a => a.cancel())
   nouveau.style.transform = ''
   nouveau.classList.remove('court', 'en-course')

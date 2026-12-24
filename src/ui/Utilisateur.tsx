@@ -11,7 +11,7 @@ export function BoutonUtilisateur() {
   const [ouverte, setOuverte] = useState(false)
   const nom = nomUtilisateur()
   return <>
-    <button class="icone utilisateur-accueil" onClick={() => setOuverte(true)} aria-haspopup="dialog"
+    <button class="rond utilisateur-accueil" onClick={() => setOuverte(true)} aria-haspopup="dialog"
       title={nom ? `Utilisateur : ${nom}` : 'Choisir un utilisateur'} aria-label={nom ? `Utilisateur : ${nom}` : 'Choisir un utilisateur'}>
       {nom ? <span class="initiale" aria-hidden="true">{initiale(nom)}</span> : <User size={20} strokeWidth={2.2} />}
     </button>

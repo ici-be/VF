@@ -1,36 +1,37 @@
-// Les cartes des matières, sur l'accueil : un clic choisit la matière seule, « + » l'ajoute, « − » la retire.
-import { contenu, type Vocabulaire } from '../lib/mots'
+// Les matières, sur l'accueil : une liste avec la progression (ordinateur), des vignettes (téléphone).
+// Un clic choisit la matière seule ; après « Combiner », il l'ajoute aux autres ou la retire.
+import type { Vocabulaire } from '../lib/mots'
 import { apparence, langueMatiere } from '../lib/apparence'
 import { svgBuste } from '../lib/mascottes'
+import { bilanDe, suivis } from '../lib/bilan'
 
 interface Props {
   voc: Vocabulaire
   choisies: string[]
-  choisir: (nom: string) => void
-  ajouter: (nom: string) => void
-  retirer: (nom: string) => void
+  /** montrer les matières choisies (sur téléphone, seulement quand on en combine) */
+  montrerChoix: boolean
+  clic: (nom: string) => void
 }
 
-export function ChoixMatieres({ voc, choisies, choisir, ajouter, retirer }: Props) {
+export function ChoixMatieres({ voc, choisies, montrerChoix, clic }: Props) {
   return (
     <div class="matieres">
       {/* les matières en néerlandais (immersion) d'abord, puis celles données en français */}
       {[...voc.matieres].sort((a, b) => Number(langueMatiere(a.nom) === 'fr') - Number(langueMatiere(b.nom) === 'fr')).map(m => {
         const a = apparence(m.nom)
-        const choisie = choisies.includes(m.nom)
+        const choisie = montrerChoix && choisies.includes(m.nom)
+        const b = bilanDe(suivis([...m.mots, ...(m.questions ?? [])]))
+        const pc = (n: number) => `${b.total ? (n / b.total) * 100 : 0}%`
+        const ou = `${b.su} su${b.su > 1 ? 's' : ''}, ${b.enCours} en cours, sur ${b.total}`
         return (
-          <div class={`matiere ${choisie ? 'choisie' : ''} ${a.mascotte ? `teinte-${a.mascotte}` : ''}`} data-matiere={m.nom}>
-            <button class="matiere-choix" aria-pressed={choisie} onClick={() => choisir(m.nom)}>
-              {a.mascotte
-                ? <span class="medaillon" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svgBuste(a.mascotte) }} />
-                : <span class="ico" aria-hidden="true">{a.icone}</span>}
-              <span class="noms"><b>{a.titre}</b><span>{a.fr}</span></span>
-              <span class="n">{contenu(m).filter(x => !x.genere).length}</span>
-            </button>
-            {!choisie
-              ? <button class="ajout" onClick={() => ajouter(m.nom)} title="Ajouter aux matières choisies" aria-label={`Ajouter ${a.titre} aux matières choisies`}>+</button>
-              : choisies.length > 1 && <button class="ajout" onClick={() => retirer(m.nom)} title="Retirer" aria-label={`Retirer ${a.titre}`}>−</button>}
-          </div>
+          <button class={`matiere ${choisie ? 'choisie' : ''} ${a.mascotte ? `teinte-${a.mascotte}` : ''}`} data-matiere={m.nom}
+            aria-pressed={montrerChoix ? choisie : undefined} title={[a.fr, ou].filter(Boolean).join(' · ')} onClick={() => clic(m.nom)}>
+            {a.mascotte
+              ? <span class="medaillon" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svgBuste(a.mascotte) }} />
+              : <span class="medaillon ico" aria-hidden="true">{a.icone}</span>}
+            <span class="noms"><b>{a.titre.replace(/ vorming$/i, '')}</b><span class="n" aria-label={ou}>{b.su}/{b.total}</span></span>
+            <span class="jauge" aria-hidden="true"><span class="su" style={{ width: pc(b.su) }} /><span class="en-cours" style={{ width: pc(b.enCours) }} /></span>
+          </button>
         )
       })}
     </div>

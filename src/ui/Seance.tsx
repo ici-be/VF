@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from 'preact/hooks'
 import type { Mot, Vocabulaire } from '../lib/mots'
 import { exercice, type Reglages } from '../lib/reglages'
-import { ArrowLeft, Volume2, VolumeX } from 'lucide-preact'
+import { ArrowLeft, Pause, Play, Volume2, VolumeX, X } from 'lucide-preact'
 import { BoutonSignaler, FenetreSignalement } from './Signaler'
-import { langueDe } from '../lib/apparence'
+import { apparence, langueDe } from '../lib/apparence'
+import { svgBuste } from '../lib/mascottes'
 import { IconeExercice } from './icones'
 import { cleCarte, question, reponse, type Carte } from '../lib/seance'
 import type { Resultat } from '../lib/correction'
@@ -176,20 +177,27 @@ export function Seance({ serie, voc, reglages, setReglages, quitter, terminer }:
   const props: PropsExercice = { carte, tous, reglages, setReglages, pause: pause || aSignaler, suivant, annoncer }
   const justes = [...resultats.values()].filter(v => v !== 'faux').length
 
+  // l'écran prend la couleur de la matière de la carte ; sa mascotte avance avec la progression
+  const mascotte = apparence(carte.mot.matiere).mascotte
+  const avance = `${(i / file.length) * 100}%`
+
   return (
-    <>
+    <div class={`seance ${mascotte ? `teinte-${mascotte}` : ''}`}>
       <div class="barre">
-        <button class="icone" onClick={arreter} aria-label="Quitter l’exercice" title="Quitter">✕</button>
+        <button class="icone quitter" onClick={arreter} aria-label="Quitter l’exercice" title="Quitter"><X size={20} strokeWidth={2.4} aria-hidden="true" /></button>
+        <div class="piste" role="progressbar" aria-label="Progression" aria-valuemin={0} aria-valuenow={i} aria-valuemax={file.length}>
+          <div class="fait" style={{ width: avance }} />
+          {mascotte && <span class="coureur" key={mascotte} style={{ left: avance }} dangerouslySetInnerHTML={{ __html: svgBuste(mascotte) }} />}
+        </div>
         <span class="quoi"><IconeExercice id={ex.id} taille={16} />{ex.nom}{ex.beta ? ' (bêta)' : ''} · <NomsCote noms={voc.matieres.map(m => m.nom).filter(n => serie.some(c => c.mot.matiere === n))} /></span>
         {combo >= 3 && <span key={combo} class={`combo ${combo % 5 === 0 ? 'palier' : ''}`} title="Bonnes réponses d’affilée">🔥 ×{combo}</span>}
         {ex.id !== 'defilement' && <span class="compte" title="Bonnes réponses">✓ {justes}</span>}
-        <span class="compte">{Math.min(i + 1, file.length)} / {file.length}</span>
+        <span class="compte rang">{Math.min(i + 1, file.length)} / {file.length}</span>
         {carte && carte.mot.getal === undefined && <BoutonSignaler onClick={() => setASignaler(true)} />}
-        <button class="icone" onClick={precedente} disabled={i === 0} aria-label="Question précédente" title="Revenir à la question précédente"><ArrowLeft size={16} strokeWidth={2.4} /></button>
-        <button class="icone bouton-pause" onClick={() => setPause(p => !p)} aria-label={pause ? 'Reprendre' : 'Pause'} title={pause ? 'Reprendre (Échap)' : 'Pause (Échap)'}>{pause ? '▶' : '⏸'}</button>
+        <button class="icone precedente" onClick={precedente} disabled={i === 0} aria-label="Question précédente" title="Revenir à la question précédente"><ArrowLeft size={16} strokeWidth={2.4} /></button>
+        <button class="icone bouton-pause" onClick={() => setPause(p => !p)} aria-label={pause ? 'Reprendre' : 'Pause'} title={pause ? 'Reprendre (Échap)' : 'Pause (Échap)'}>{pause ? <Play size={16} strokeWidth={2.4} /> : <Pause size={16} strokeWidth={2.4} />}</button>
         <BoutonSon ex={ex} reglages={reglages} setReglages={setReglages} />
       </div>
-      <div class="progres"><div style={{ width: `${(i / file.length) * 100}%` }} /></div>
       <main class={`scene ${pause ? 'en-pause' : ''}`}>
         {ex.id === 'defilement' && <Defilement key={i} {...props} />}
         {ex.id === 'ecrit' && <Ecrit key={i} {...props} />}
@@ -224,7 +232,7 @@ export function Seance({ serie, voc, reglages, setReglages, quitter, terminer }:
           <button class="second" onClick={arreter}>Arrêter</button>
         </div>
       )}
-    </>
+    </div>
   )
 }
 
