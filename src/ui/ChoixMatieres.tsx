@@ -1,7 +1,7 @@
 // Les matières, sur l'accueil : une liste avec la progression (ordinateur), des vignettes (téléphone).
 // Un clic choisit la matière seule ; après « Combiner », il l'ajoute aux autres ou la retire.
 import type { Vocabulaire } from '../lib/mots'
-import { apparence, langueMatiere } from '../lib/apparence'
+import { apparence, trierMatieres } from '../lib/apparence'
 import { svgBuste } from '../lib/mascottes'
 import { bilanDe, suivis } from '../lib/bilan'
 import { suivi, type Sauvegarde } from '../lib/progression'
@@ -20,7 +20,7 @@ export function ChoixMatieres({ voc, choisies, montrerChoix, clic, donnees }: Pr
   return (
     <div class="matieres">
       {/* les matières en néerlandais (immersion) d'abord, puis celles données en français */}
-      {[...voc.matieres].sort((a, b) => Number(langueMatiere(a.nom) === 'fr') - Number(langueMatiere(b.nom) === 'fr')).map(m => {
+      {trierMatieres(voc.matieres).map(m => {
         const a = apparence(m.nom)
         const choisie = montrerChoix && choisies.includes(m.nom)
         const b = bilanDe(suivis([...m.mots, ...(m.questions ?? [])]), donnees ? id => donnees.progression?.[id] : suivi)

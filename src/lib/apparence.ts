@@ -56,6 +56,10 @@ export function langueMatiere(nom: string): LangueCours {
   return PREFIXE_FR.test(sansEmoji) || EN_FRANCAIS.test(sansEmoji) ? 'fr' : 'nl'
 }
 
+/** Les matières en néerlandais (immersion) d'abord, puis celles données en français. */
+export const trierMatieres = <M extends { nom: string }>(matieres: M[]): M[] =>
+  [...matieres].sort((a, b) => Number(langueMatiere(a.nom) === 'fr') - Number(langueMatiere(b.nom) === 'fr'))
+
 /** La langue d'un mot ou d'une question : celle de sa matière. */
 export const langueDe = (m: { matiere: string }) => langueMatiere(m.matiere)
 

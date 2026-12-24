@@ -168,6 +168,12 @@
 .preparer .tuile .beta { display: block; width: max-content; margin: 3px auto 0; }
 .puces { display: flex; flex-wrap: wrap; gap: 8px; }
 .puce { min-height: 44px; max-width: 100%; padding: 8px 15px; border: 0; border-radius: 14px; background: var(--panel); font-size: 1rem; line-height: 1.25; text-align: left; display: inline-flex; align-items: center; gap: 8px; }
+/* téléphone, page Mots : matières et chapitres sur une ligne chacun, à faire glisser jusqu'aux bords de l'écran */
+.puces.rangee, .page.liste:not(.accueil *) .chapitres-matiere .puces { position: relative; flex-wrap: nowrap; overflow-x: auto; margin-inline: -16px; padding-inline: 16px; scrollbar-width: none; }
+.puces.rangee .puce, .page.liste:not(.accueil *) .chapitres-matiere .puce { flex: none; max-width: 80vw; }
+.matieres-liste .puce { font-weight: 700; }
+.matieres-liste .puce[aria-pressed="false"] { background: var(--teinte, var(--panel)); }
+.matieres-liste + .chapitres-liste { margin-top: -10px; }
 .puce .n { font-size: .85rem; color: var(--muted); font-variant-numeric: tabular-nums; }
 .puce[aria-pressed="true"] { background: var(--bord, var(--blue)); color: #fff; }
 .puce[aria-pressed="true"] .n { color: #fff; }

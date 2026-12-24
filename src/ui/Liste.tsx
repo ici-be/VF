@@ -1,6 +1,6 @@
-import { useEffect, useState } from 'preact/hooks'
+import { useEffect, useRef, useState } from 'preact/hooks'
 import { ArrowRight, ClipboardCheck, Printer, Volume2 } from 'lucide-preact'
-import { langueDe } from '../lib/apparence'
+import { langueDe, trierMatieres } from '../lib/apparence'
 import { derniersAjouts, type Mot, type Vocabulaire } from '../lib/mots'
 import { aReviser, bornesPages, chapitreSeul, exercice, motsChoisis, pagesChoisies, questionsChoisies, type ExerciceId, type Reglages } from '../lib/reglages'
 import { motsARevoir, type Suivi } from '../lib/progression'
@@ -8,7 +8,7 @@ import { construireSerie, type Carte } from '../lib/seance'
 import { sansAccents } from '../lib/correction'
 import { parler } from '../lib/voix'
 import { nomChapitre } from './Accueil'
-import { NomMatiere, NomsCote, NomsMatieres } from './Matieres'
+import { NomMatiere, NomsCote } from './Matieres'
 import { Cadre, PucesChapitres, teinteDe } from './Cadre'
 import { useChoix } from './choix'
 import { Pages } from './ChapitreSeul'
@@ -64,6 +64,12 @@ export function Liste({ voc, reglages, vueInitiale, setReglages, aller, nbDuJour
   useEffect(() => { surVue?.(vue) }, [vue])
   // ordinateur : choisir une matière à gauche montre ses mots (depuis « Nouveaux », qui les a toutes, aussi)
   const { combiner, setCombiner, clicMatiere } = useChoix(voc, reglages, setReglages, () => { if (vue === 'nouveaux') setVue('tous') })
+  // téléphone : la matière choisie est visible dans la rangée, même si elle est au bout
+  const rangee = useRef<HTMLElement>(null)
+  useEffect(() => {
+    const el = rangee.current, b = el?.querySelector<HTMLElement>('[aria-pressed="true"]')
+    if (el && b) el.scrollLeft = b.offsetLeft - (el.clientWidth - b.offsetWidth) / 2
+  }, [large, reglages.matieres.join('|')])
   const seul = chapitreSeul(voc, reglages), bornes = seul && bornesPages(voc, seul.matiere, seul.chapitre)
   useEffect(() => { scrollTo(0, 0) }, [reglages.matieres.join('|')])
   const simple = (s: string) => sansAccents(s.toLowerCase())
@@ -190,9 +196,17 @@ export function Liste({ voc, reglages, vueInitiale, setReglages, aller, nbDuJour
           {entrainer && <button class="go" disabled={!entrainer.n} onClick={entrainer.clic}
             title={entrainer.n ? undefined : `L’exercice « ${entrainer.nom} » ne convient à aucun de ces mots`}>S’entraîner · {entrainer.nom} <ArrowRight size={19} strokeWidth={2.4} aria-hidden="true" /></button>}
         </header>
-        {(!large || vue === 'nouveaux') && <p class="etat">{vue === 'nouveaux' ? 'Toutes les matières, quel que soit le choix du menu.' : <span><NomsMatieres voc={voc} r={reglages} /> · la matière et les chapitres se choisissent dans le menu.</span>}</p>}
+        {vue === 'nouveaux' && <p class="etat">Toutes les matières, quel que soit le choix du menu.</p>}
       </div>
-      {large && vue !== 'nouveaux' && (
+      {/* téléphone : les matières en une rangée à faire glisser (sur ordinateur, elles sont à gauche dans le cadre) */}
+      {!large && (
+        <nav class="puces rangee matieres-liste" aria-label="Matières" ref={rangee}>
+          {trierMatieres(voc.matieres).map(m => (
+            <button class={`puce ${teinteDe([m.nom])}`} key={m.nom} aria-pressed={vue !== 'nouveaux' && reglages.matieres.includes(m.nom)} onClick={() => clicMatiere(m.nom)}>{apparence(m.nom).titre.replace(/ vorming$/i, '')}</button>
+          ))}
+        </nav>
+      )}
+      {vue !== 'nouveaux' && (
         <section class="chapitres-liste" aria-label="Chapitres">
           {voc.matieres.filter(m => reglages.matieres.includes(m.nom)).map(m => (
             <div class={`chapitres-matiere ${teinteDe([m.nom])}`} key={m.nom}>

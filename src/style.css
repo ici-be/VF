@@ -503,9 +503,7 @@ canvas.confettis { position: fixed; inset: 0; width: 100vw; height: 100vh; point
 /* les matières choisies : chacune dans sa couleur ; plusieurs : une par ligne */
 /* le nom d'une matière, partout : en gras dans la couleur de sa carte (src/ui/Matieres.tsx) */
 .nom-matiere-coul { font-weight: 800; color: var(--bord, var(--fg)); }
-.nom-matiere .chapitres-choisis { color: var(--muted); margin-left: .45em; }
 
-.etat .nom-matiere + .nom-matiere::before { content: " · "; }
 
 /* bloc « Commencer » : chaque ligne tient sur une ligne (coupée par « … »), pour une hauteur stable */
 
