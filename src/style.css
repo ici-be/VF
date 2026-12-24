@@ -377,6 +377,8 @@ canvas.confettis { position: fixed; inset: 0; width: 100vw; height: 100vh; point
 
 /* ---------- tableau des temps primitifs ---------- */
 .tableau.primitifs td.forme { font-weight: 600; }
+.tableau.primitifs td.participe { white-space: nowrap; }
+.tableau.primitifs .aux { display: inline-block; width: 2.8em; font-weight: 400; }
 .tableau.primitifs td.nl { white-space: nowrap; }
 @media print {
   .tableau.primitifs table { table-layout: auto; font-size: 10pt; }

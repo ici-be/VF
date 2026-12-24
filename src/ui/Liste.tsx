@@ -215,7 +215,13 @@ export function Liste({ voc, reglages, vueInitiale, retour, lancer, lancerQuesti
                 return (
                   <tr>
                     <td class="nl">{v.inf}<button class="ecouter" onClick={() => parler(v.lecturePrimitifs, 'nl')} aria-label={`Écouter ${v.inf}`} title="Écouter">🔊</button></td>
-                    {PRIMITIFS.map(p => <td class="forme">{p.formes(v).join(' / ')}</td>)}
+                    {PRIMITIFS.map(p => {
+                      const formes = p.formes(v)
+                      // le participe : une forme par ligne, l'auxiliaire en maigre dans une colonne fixe (les participes s'alignent)
+                      return formes.every(f => f.includes(' '))
+                        ? <td class="forme participe">{formes.map(f => { const [aux, ...reste] = f.split(' '); return <div><span class="aux">{aux}</span> {reste.join(' ')}</div> })}</td>
+                        : <td class="forme">{formes.join(' / ')}</td>
+                    })}
                     <td>{v.fr}</td>
                   </tr>
                 )
