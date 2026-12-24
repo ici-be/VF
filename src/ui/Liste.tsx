@@ -26,7 +26,8 @@ import { Dessin, dessinDe } from './Dessin'
 import { PhraseATrou } from './exercices/Questions'
 import { TROU } from '../lib/mots'
 
-export type Vue = 'tous' | 'revoir' | 'primitifs' | 'nouveaux' | 'questions'
+/** « nouveaux » : le dernier envoi, toutes matières (menu) ; « ajouts » : ceux des matières et chapitres choisis (onglet) */
+export type Vue = 'tous' | 'revoir' | 'primitifs' | 'nouveaux' | 'ajouts' | 'questions'
 
 interface Props {
   voc: Vocabulaire
@@ -63,7 +64,7 @@ export function Liste({ voc, reglages, vueInitiale, setReglages, aller, nbDuJour
   const [feuille, setFeuille] = useState(vueInitiale === 'interro')
   useEffect(() => { surVue?.(vue) }, [vue])
   // ordinateur : choisir une matière à gauche montre ses mots (depuis « Nouveaux », qui les a toutes, aussi)
-  const { combiner, setCombiner, clicMatiere } = useChoix(voc, reglages, setReglages, () => { if (vue === 'nouveaux') setVue('tous') })
+  const { combiner, setCombiner, clicMatiere } = useChoix(voc, reglages, setReglages, () => { if (vue === 'nouveaux') aller.mots() })
   // téléphone : la matière choisie est visible dans la rangée, même si elle est au bout
   const rangee = useRef<HTMLElement>(null)
   useEffect(() => {
@@ -89,16 +90,19 @@ export function Liste({ voc, reglages, vueInitiale, setReglages, aller, nbDuJour
   const e = enQuestions ? 'e' : ''
   // les temps primitifs : les verbes les plus courants du choix, dans l'ordre de fréquence
   const verbesPrimitifs = choisis.filter(m => estPrimitif(m.verbe)).sort((a, b) => verbe(a.verbe!)!.rang - verbe(b.verbe!)!.rang)
-  // une vue que la nouvelle matière n'a pas (Temps primitifs, Questions) : tous les mots
-  const vueVide = (vue === 'primitifs' && !verbesPrimitifs.length) || (vue === 'questions' && !questions.length)
+  // les mots du dernier envoi /cours : toutes matières confondues, ou seulement dans le choix
+  const envoi = derniersAjouts(voc)
+  const ajouts = choisis.filter(m => envoi.date && m.ajoute === envoi.date)
+  const nouveaux = { date: envoi.date, mots: vue === 'nouveaux' ? envoi.mots : ajouts }
+  const enNouveaux = vue === 'nouveaux' || vue === 'ajouts'
+  // une vue que la nouvelle matière n'a pas (Temps primitifs, Questions, Nouveaux) : tous les mots
+  const vueVide = (vue === 'primitifs' && !verbesPrimitifs.length) || (vue === 'questions' && !questions.length) || (vue === 'ajouts' && !ajouts.length)
   useEffect(() => { if (vueVide) setVue('tous') }, [vueVide])
-  // les mots du dernier envoi /cours, toutes matières confondues (pas seulement celles choisies)
-  const nouveaux = derniersAjouts(voc)
   const dateNouveaux = nouveaux.date && new Date(nouveaux.date + 'T12:00').toLocaleDateString('fr-BE', { day: 'numeric', month: 'long', year: 'numeric' })
-  let mots = (vue === 'revoir' ? aRevoir.map(x => x.mot) : vue === 'primitifs' ? verbesPrimitifs : vue === 'nouveaux' ? nouveaux.mots : vue === 'questions' ? questions : choisis).filter(m =>
+  let mots = (vue === 'revoir' ? aRevoir.map(x => x.mot) : vue === 'primitifs' ? verbesPrimitifs : enNouveaux ? nouveaux.mots : vue === 'questions' ? questions : choisis).filter(m =>
     !q || [m.nl, m.fr, m.definition, m.remarque, m.exemple].some(t => simple(t).includes(q)))
   // « à revoir » : dans l'ordre de priorité, sans regroupement par chapitre
-  const trier = vue === 'tous' ? tri : vue === 'nouveaux' || vue === 'questions' ? 'chapitre' : null
+  const trier = vue === 'tous' ? tri : enNouveaux || vue === 'questions' ? 'chapitre' : null
   if (trier === 'chapitre') {
     // dans l'ordre des chapitres du tableau, même si les lignes y sont mélangées
     const rang = new Map(voc.matieres.flatMap((m, i) => m.chapitres.map((c, j) => [`${m.nom}|${c}`, i * 1000 + j] as const)))
@@ -147,7 +151,7 @@ export function Liste({ voc, reglages, vueInitiale, setReglages, aller, nbDuJour
   })
   const titreImpression = feuille ? `Interro – ${titreMatieres.map(t => `${t.nom} – ${t.chapitres}`).join(' + ')}` : vue === 'nouveaux'
     ? `Nouveaux mots – ${dateNouveaux}`
-    : `${vue === 'revoir' ? 'À revoir' : vue === 'primitifs' ? 'Temps primitifs' : vue === 'questions' ? 'Questions de cours' : 'Vocabulaire'} – ${titreMatieres.map(t => `${t.nom} – ${t.chapitres}`).join(' + ')}`
+    : `${vue === 'revoir' ? 'À revoir' : vue === 'primitifs' ? 'Temps primitifs' : vue === 'ajouts' ? 'Nouveaux mots' : vue === 'questions' ? 'Questions de cours' : 'Vocabulaire'} – ${titreMatieres.map(t => `${t.nom} – ${t.chapitres}`).join(' + ')}`
   // le titre du document sert de nom au PDF enregistré depuis la fenêtre d'impression
   useEffect(() => {
     const avant = document.title
@@ -168,7 +172,7 @@ export function Liste({ voc, reglages, vueInitiale, setReglages, aller, nbDuJour
   const aujourdhui = new Date().toLocaleDateString('fr-BE', { day: 'numeric', month: 'long', year: 'numeric' })
 
   // « S'entraîner » (ordinateur) : sur ce qui est montré ; une recherche en cours ne garde que ses mots
-  const entrainer = !large || vue === 'revoir' || vue === 'nouveaux' ? null
+  const entrainer = !large || vue === 'revoir' || enNouveaux ? null
     : vue === 'tous' && !q ? { n: aReviser(voc, reglages, ex).length, nom: ex.nom, clic: () => lancer() }
     : (() => {
         const id: ExerciceId = vue === 'tous' ? ex.id : vue
@@ -182,7 +186,7 @@ export function Liste({ voc, reglages, vueInitiale, setReglages, aller, nbDuJour
     <Page class={`page liste ${feuille ? 'mode-feuille' : ''}`}>
       {/* en-tête de la page imprimée (caché à l'écran) */}
       <header class="impression">
-        <h1>{vue === 'revoir' ? 'À revoir' : vue === 'primitifs' ? `Temps primitifs – les ${NB_PRIMITIFS} verbes les plus courants` : vue === 'nouveaux' ? `Nouveaux mots – ajoutés le ${dateNouveaux}` : vue === 'questions' ? 'Questions de cours' : toutFr ? 'Vocabulaire' : 'Vocabulaire néerlandais'}</h1>
+        <h1>{vue === 'revoir' ? 'À revoir' : vue === 'primitifs' ? `Temps primitifs – les ${NB_PRIMITIFS} verbes les plus courants` : enNouveaux ? `Nouveaux mots – ajoutés le ${dateNouveaux}` : vue === 'questions' ? 'Questions de cours' : toutFr ? 'Vocabulaire' : 'Vocabulaire néerlandais'}</h1>
         {vue !== 'nouveaux' && titreMatieres.map(t => <p class="sujet"><b>{t.nom}</b> · {t.chapitres}</p>)}
         <p class="meta">{nombre(mots.length, vue === 'primitifs' ? 'verbe' : enQuestions ? 'question' : 'mot')}{q ? ` contenant « ${cherche.trim()} »` : ''} · {aujourdhui}
           {enQuestions && mots.some(m => m.vraag?.interro) && <span class="legende-interro"> · <ClipboardCheck class="icone-interro" size={11} strokeWidth={1.8} aria-hidden="true" /> déjà posée en interro</span>}</p>
@@ -190,13 +194,12 @@ export function Liste({ voc, reglages, vueInitiale, setReglages, aller, nbDuJour
       <div class="haut-liste">
         <header class="entete">
           {!large && <button class="icone" onClick={aller.accueil} aria-label="Retour au menu">←</button>}
-          <h1>{large && vue !== 'nouveaux' ? <NomsCote noms={reglages.matieres} /> : vue === 'revoir' ? 'À revoir' : vue === 'primitifs' ? 'Temps primitifs' : vue === 'nouveaux' ? 'Nouveaux mots' : vue === 'questions' ? 'Questions de cours' : 'Liste des mots'}</h1>
+          <h1>{large && vue !== 'nouveaux' ? <NomsCote noms={reglages.matieres} /> : vue === 'revoir' ? 'À revoir' : vue === 'primitifs' ? 'Temps primitifs' : enNouveaux ? 'Nouveaux mots' : vue === 'questions' ? 'Questions de cours' : 'Liste des mots'}</h1>
           {vue === 'questions' && mots.length > 0 && <button class="second" onClick={() => setFeuille(true)} title="Les questions avec des lignes pour répondre, les réponses sur une page à part"><Printer size={19} strokeWidth={2} aria-hidden="true" />Interro</button>}
           <button class="second" onClick={() => print()} title="Imprimer (Ctrl+P)"><Printer size={19} strokeWidth={2} aria-hidden="true" />Imprimer</button>
           {entrainer && <button class="go" disabled={!entrainer.n} onClick={entrainer.clic}
             title={entrainer.n ? undefined : `L’exercice « ${entrainer.nom} » ne convient à aucun de ces mots`}>S’entraîner · {entrainer.nom} <ArrowRight size={19} strokeWidth={2.4} aria-hidden="true" /></button>}
         </header>
-        {vue === 'nouveaux' && <p class="etat">Toutes les matières, quel que soit le choix du menu.</p>}
       </div>
       {/* téléphone : les matières en une rangée à faire glisser (sur ordinateur, elles sont à gauche dans le cadre) */}
       {!large && (
@@ -217,7 +220,7 @@ export function Liste({ voc, reglages, vueInitiale, setReglages, aller, nbDuJour
           ))}
         </section>
       )}
-      <div class="segment">
+      {vue !== 'nouveaux' && <div class="segment">
         <button aria-pressed={vue === 'tous'} onClick={() => setVue('tous')}>Tous les mots <span class="n">{choisis.length}</span></button>
         <button aria-pressed={vue === 'revoir'} onClick={() => setVue('revoir')}>À revoir <span class="n">{aRevoir.length}</span></button>
         {verbesPrimitifs.length > 0 && (
@@ -226,10 +229,10 @@ export function Liste({ voc, reglages, vueInitiale, setReglages, aller, nbDuJour
         {questions.length > 0 && (
           <button aria-pressed={vue === 'questions'} onClick={() => setVue('questions')}>Questions <span class="n">{questions.length}</span></button>
         )}
-        {nouveaux.mots.length > 0 && (
-          <button aria-pressed={vue === 'nouveaux'} onClick={() => setVue('nouveaux')}>Nouveaux <span class="n">{nouveaux.mots.length}</span></button>
+        {ajouts.length > 0 && (
+          <button aria-pressed={vue === 'ajouts'} onClick={() => setVue('ajouts')}>Nouveaux <span class="n">{ajouts.length}</span></button>
         )}
-      </div>
+      </div>}
       {vue === 'revoir' && (
         <div class="bandeau">
           <p>{aRevoir.length > 1 ? `Les ${aRevoir.length} ${ratesNom} raté${e}s` : aRevoir.length === 1 ? (enQuestions ? 'La question ratée' : 'Le mot raté') : 'Les mots ratés'} ces 30 derniers jours (à l’appli ou à une interro en classe) et pas encore {accord(aRevoir.length, `rattrapé${e}`)}, les plus souvent raté{e}s d’abord (30 au maximum). Ce qui est réussi plusieurs fois de suite sort de la liste.</p>
@@ -243,9 +246,9 @@ export function Liste({ voc, reglages, vueInitiale, setReglages, aller, nbDuJour
           )}
         </div>
       )}
-      {vue === 'nouveaux' && (
+      {enNouveaux && (
         <div class="bandeau">
-          <p>{nombre(nouveaux.mots.length, 'mot')} {accord(nouveaux.mots.length, 'ajouté')} au tableau le {dateNouveaux}, toutes matières confondues, dans l’ordre du cours.</p>
+          <p>{nombre(nouveaux.mots.length, 'mot')} {accord(nouveaux.mots.length, 'ajouté')} au tableau le {dateNouveaux}{vue === 'nouveaux' ? ', toutes matières confondues' : ''}, dans l’ordre du cours.</p>
           {serieNouveaux.length
             ? <button class="go" onClick={() => lancer(serieNouveaux)}>S’entraîner sur ces mots · {ex.nom} <ArrowRight size={19} strokeWidth={2.4} aria-hidden="true" /></button>
             : <p class="astuce gauche">L’exercice « {ex.nom} » ne convient à aucun de ces mots : choisis-en un autre dans le menu.</p>}
@@ -344,7 +347,7 @@ export function Liste({ voc, reglages, vueInitiale, setReglages, aller, nbDuJour
     </Page>
   )
   return large
-    ? <Cadre voc={voc} r={reglages} setReglages={setReglages} page="mots" aller={aller} nbDuJour={nbDuJour}
+    ? <Cadre voc={voc} r={reglages} setReglages={setReglages} page={vue === 'nouveaux' ? 'nouveaux' : 'mots'} choisies={vue === 'nouveaux' ? [] : undefined} aller={aller} nbDuJour={nbDuJour}
         clic={clicMatiere} combiner={combiner} setCombiner={vue === 'nouveaux' ? undefined : setCombiner}>{contenuPage}</Cadre>
     : contenuPage
 }

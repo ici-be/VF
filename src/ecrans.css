@@ -60,6 +60,9 @@
 @media (display-mode: standalone), (display-mode: window-controls-overlay) { .nav-haut { display: none; } }
 .lien-nav { border: 0; background: transparent; min-height: 48px; padding: 0 14px; border-radius: 24px; display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
 .lien-nav:hover { background: var(--panel); }
+/* avec « Réviser aujourd'hui », tout ne tient pas sur une ligne : sans les icônes d'abord, puis le menu seul sur la sienne */
+@media (max-width: 1420px) { .haut:has(.jour-accueil) .lien-nav > svg { display: none; } }
+@media (max-width: 1240px) { .haut:has(.jour-accueil) .nav-haut { flex-basis: 100%; } .haut:has(.jour-accueil) .lien-nav > svg { display: block; } }
 /* la page ouverte et l'onglet choisi : la teinte pâle de la matière, pas du noir */
 .lien-nav[aria-current="page"] { background: var(--teinte, var(--choisi)); color: var(--bord, var(--choisi-fg)); }
 .lien-nav .n { background: var(--flamme); font-size: .82rem; border-radius: 999px; padding: 0 8px; }

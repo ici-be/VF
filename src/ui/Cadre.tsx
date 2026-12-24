@@ -74,7 +74,7 @@ interface Props {
 
 export function Cadre({ voc, r, setReglages, page, aller, nbDuJour, clic, combiner, setCombiner, choisies, donnees, children }: Props) {
   return (
-    <div class={`accueil large cadre-${page} ${teinteDe(r.matieres)}`}>
+    <div class={`accueil large cadre-${page === 'nouveaux' ? 'mots' : page} ${teinteDe(r.matieres)}`}>
       <aside>
         <header class="marque"><Logo />{page === 'accueil' ? <h1>Woordjes</h1> : <p class="nom-appli">Woordjes</p>}</header>
         <nav aria-label="Matières"><ChoixMatieres voc={voc} choisies={choisies ?? r.matieres} montrerChoix={!!setCombiner || !!choisies} clic={clic} donnees={donnees} /></nav>

@@ -25,7 +25,7 @@ export function nouveauxRecents(voc: Vocabulaire): number {
 const TITRE_REVISER = 'Une séance courte, toutes matières : ce qui est à revoir aujourd’hui et les erreurs récentes'
 const TITRE_SUIVI = 'Régularité, récompenses, ce qui est su, erreurs qui reviennent, changer d’appareil'
 
-/** En haut du cadre (ordinateur). Les nouveaux mots : un onglet de « Mots », leur nombre se voit ici. */
+/** En haut du cadre (ordinateur). Les nouveaux mots, toutes matières : un lien à part, pour ne pas les croire tous dans la matière choisie. */
 export function NavHaut({ voc, aller, page }: { voc: Vocabulaire; aller: Aller; page: Page }) {
   const nouveaux = nouveauxRecents(voc)
   const onglet = (p: Page) => (page === p ? { 'aria-current': 'page' as const } : {})
@@ -45,7 +45,8 @@ export function NavHaut({ voc, aller, page }: { voc: Vocabulaire; aller: Aller; 
   return (
     <nav class="nav-haut" aria-label="Pages" ref={nav}>
       <button class="lien-nav" {...onglet('accueil')} onClick={aller.accueil}><Dumbbell size={20} strokeWidth={1.8} aria-hidden="true" />Exercices</button>
-      <button class="lien-nav" {...onglet('mots')} onClick={aller.mots}><List size={20} strokeWidth={1.8} aria-hidden="true" />Mots{nouveaux > 0 && <> <span class="n" title={`${nouveaux} nouveaux mots`}>{nouveaux} nouveaux</span></>}</button>
+      <button class="lien-nav" {...onglet('mots')} onClick={aller.mots}><List size={20} strokeWidth={1.8} aria-hidden="true" />Mots</button>
+      {nouveaux > 0 && <button class="lien-nav" {...onglet('nouveaux')} onClick={aller.nouveaux} title={`${nouveaux} nouveaux mots, toutes matières`}><Sparkles size={20} strokeWidth={1.8} aria-hidden="true" />Nouveaux <span class="n">{nouveaux}</span></button>}
       <button class="lien-nav" {...onglet('suivi')} onClick={aller.suivi} title={TITRE_SUIVI}><ChartColumn size={20} strokeWidth={1.8} aria-hidden="true" />Suivi</button>
     </nav>
   )
