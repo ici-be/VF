@@ -90,7 +90,16 @@ mot à trouver n'est jamais traduit.
 Dans Claude Code, `/theorie <matière> <chapitre>` : une page A4 de synthèse, avec des schémas (arbre de
 décision, cycle, niveaux…), peu de mots, le néerlandais en gras et le français dessous. Un script par fiche
 dans `outils/theorie/` (briques communes : `fiche.py`, modèle : `ad_fontes.py`) ; le PDF va dans
-`~/Documents/Cours Olivia/`.
+`~/Documents/Cours Olivia/<Matière>/Fiches/`.
+
+## Le dossier des cours
+
+`~/Documents/Cours Olivia/` : un dossier par matière (`Nederlands`, `Geschiedenis`, `Chemie`, `Maths`…), et dedans
+- entrées : `Cours/` (cours scannés), `Toets/` (interros corrigées scannées) ;
+- sorties : `Tableau/` (TSV envoyés au tableau), `Fiches/` (fiches théorie), `Oefentoetsen/` (interros blanches et corrigés).
+
+`To do/` : les scans pas encore dans l'appli, avec leurs TSV à relire. Une fois envoyés, le PDF va dans
+`<Matière>/Cours/` (ou `Toets/`) et les TSV dans `<Matière>/Tableau/`.
 
 ## Ajouter une interro
 

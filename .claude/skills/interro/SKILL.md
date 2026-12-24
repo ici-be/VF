@@ -108,6 +108,9 @@ Les colonnes « Interro » et « Raté » sont créées au premier envoi qui en 
 script du tableau (`outils/recevoir-mots.gs`) n'est pas à jour : le recoller dans Apps Script
 et redéployer (mode d'emploi en tête du fichier).
 
+**Ranger** ensuite dans `~/Documents/Cours Olivia/` : le PDF de `To do/` vers `<Matière>/Toets/`, ses TSV vers
+`<Matière>/Tableau/` (matières : voir les dossiers existants). `To do/` ne garde que ce qui n'est pas encore envoyé.
+
 Puis les voix, comme pour `/cours` (section 7) : `python3 outils/voix.py`, commit de
 `public/audio`, push, suivi de la publication.
 

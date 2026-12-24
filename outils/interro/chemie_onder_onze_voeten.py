@@ -3,7 +3,7 @@
 visueel : bodem, ondergrond (schema met lege labels), gesteenten herkennen op foto, identiteitskaart van een
 natuurlijke hulpbron, Zuid-Amerika, biodegradeerbaar of niet, tijdlijn van de afbraak, transformatiecyclus
 van een plastic fles, open vragen. De verbetersleutel is een apart PDF.
-Les photos sont découpées dans le scan du cours (« To do/chimie_1.pdf ») dans un dossier temporaire :
+Les photos sont découpées dans le scan du cours (« Chemie/Cours/chimie_1.pdf ») dans un dossier temporaire :
 rien n'est versionné.
 python3 outils/interro/chemie_onder_onze_voeten.py"""
 import os
@@ -17,7 +17,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'theorie'))
 import fiche  # noqa: E402
 from fiche import E, page, render  # noqa: E402
 
-SCAN = os.path.expanduser('~/Documents/Cours Olivia/To do/chimie_1.pdf')
+SCAN = os.path.expanduser('~/Documents/Cours Olivia/Chemie/Cours/chimie_1.pdf')
 PDF_OFFSET = 45  # page 46 du livre = page 1 du scan
 REF_W, REF_H = 579, 819  # coordonnées ci-dessous : page rendue à 70 dpi
 

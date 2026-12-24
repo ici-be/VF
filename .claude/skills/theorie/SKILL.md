@@ -6,13 +6,13 @@ argument-hint: <matière> <chapitre> [pages] [ce que la fiche doit montrer]
 
 # Fiche théorie (une page A4 en PDF)
 
-Exemples déjà faits : `~/Documents/Cours Olivia/Geschiedenis - Ad fontes, soorten bronnen (p. 39-53).pdf`
+Exemples déjà faits : `~/Documents/Cours Olivia/Geschiedenis/Fiches/Geschiedenis - Ad fontes, soorten bronnen (p. 39-53).pdf`
 (arbre de décision, script `outils/theorie/ad_fontes.py`) et `Biologie - Voedselweb en voedselkringloop (p. 31-32).pdf`
 (réseau en étages + cycle). On parle français avec l'utilisateur.
 
 ## 1. Rassembler la théorie
 
-- Le cours scanné : `~/Documents/Cours Olivia/` (et `To do/`), souvent `<Matière>-<n>-<nom>.pdf` avec, à côté,
+- Le cours scanné : `~/Documents/Cours Olivia/<Matière>/Cours/` (ou `To do/`), souvent `<Matière>-<n>-<nom>.pdf` avec, dans `<Matière>/Tableau/` (ou à côté dans `To do/`),
   `<…>.tsv` (vocabulaire : page, néerlandais, dét., français, remarque, définition, chapitre) et `<…> - questions.tsv`.
   Le TSV donne déjà les mots du chapitre **avec leur traduction et leur définition** : s'en servir pour les traductions.
 - Rendre les pages de théorie en images dans le scratchpad (`pdftoppm -r 70 -png -f N -l M "<pdf>" <dossier>/p`)
@@ -56,7 +56,7 @@ dans `outils/theorie/fiche.py` (lire sa docstring) :
 Couleurs : `COULEURS` (gris, bleu, brun, terre, turquoise, violet, rouge, orange, vert, orange2, sarcelle) ou une
 couleur CSS pour les notes.
 
-Lancer `python3 outils/theorie/<script>.py` : le PDF va dans `~/Documents/Cours Olivia/<Matière> - <sujet> (p. x-y).pdf`,
+Lancer `python3 outils/theorie/<script>.py` : le PDF va dans `~/Documents/Cours Olivia/<Matière>/Fiches/<Matière> - <sujet> (p. x-y).pdf`,
 le script dit le nombre de pages et le chemin d'un aperçu PNG.
 
 ## 5. Vérifier soi-même

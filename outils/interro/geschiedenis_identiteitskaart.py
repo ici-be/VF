@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Oefentoets Geschiedenis « Ad fontes! » : identiteitskaart van een bron (p. 48-49, 52), tijdlijn (p. 54-55)
 en open vragen. Eén A4-blad (recto), zoals Toets 10; de verbetersleutel is een apart PDF.
-Les photos sont découpées dans le scan du chapitre (« To do/Geschiedenis-2-ad-fontes.pdf ») dans un dossier
+Les photos sont découpées dans le scan du chapitre (« Geschiedenis/Cours/Geschiedenis-2-ad-fontes.pdf ») dans un dossier
 temporaire : rien n'est versionné.
 python3 outils/interro/geschiedenis_identiteitskaart.py"""
 import os
@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '..', 'theorie'))
 import fiche  # noqa: E402
 from fiche import E, page, render  # noqa: E402
 
-SCAN = os.path.expanduser('~/Documents/Cours Olivia/To do/Geschiedenis-2-ad-fontes.pdf')
+SCAN = os.path.expanduser('~/Documents/Cours Olivia/Geschiedenis/Cours/Geschiedenis-2-ad-fontes.pdf')
 PDF_OFFSET = 36  # page 37 du livre = page 1 du scan
 
 fiche.CSS += '''

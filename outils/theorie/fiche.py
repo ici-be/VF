@@ -146,10 +146,19 @@ def page(titre_nl, titre_fr, corps, pied, titre_pdf=None):
 COURS = os.path.expanduser('~/Documents/Cours Olivia')
 
 
+def chemin(nom_pdf):
+    """« Matière - sujet.pdf » → <COURS>/<Matière>/Fiches/ (ou Oefentoetsen/ pour une interro blanche)."""
+    if os.path.isabs(nom_pdf):
+        return nom_pdf
+    genre = 'Oefentoetsen' if 'toets' in nom_pdf.lower() else 'Fiches'
+    return os.path.join(COURS, nom_pdf.split(' - ')[0], genre, nom_pdf)
+
+
 def render(html_page, nom_pdf, apercu=True):
-    """Écrit le PDF dans ~/Documents/Cours Olivia/<nom_pdf> avec Chrome headless.
+    """Écrit le PDF dans ~/Documents/Cours Olivia/<Matière>/Fiches ou Oefentoetsen (voir chemin) avec Chrome headless.
     Affiche le nombre de pages (il en faut 1) et, si apercu, fait un PNG à regarder avec Read."""
-    sortie = nom_pdf if os.path.isabs(nom_pdf) else os.path.join(COURS, nom_pdf)
+    sortie = chemin(nom_pdf)
+    os.makedirs(os.path.dirname(sortie), exist_ok=True)
     d = tempfile.mkdtemp(prefix='theorie-')
     h = os.path.join(d, 'fiche.html')
     with open(h, 'w', encoding='utf-8') as f:

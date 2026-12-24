@@ -140,6 +140,9 @@ l'onglet est trié par chapitre puis par page. Rappeler que l'appli les montre d
 des mots, onglet « Nouveaux », que les questions sont dans l'exercice « Questions de cours »
 (et la liste des mots, onglet « Questions »).
 
+**Ranger** ensuite dans `~/Documents/Cours Olivia/` : le PDF de `To do/` vers `<Matière>/Cours/`, ses TSV vers
+`<Matière>/Tableau/` (matières : voir les dossiers existants). `To do/` ne garde que ce qui n'est pas encore envoyé.
+
 ## 7. Voix
 
 Ne pas attendre la tâche horaire de GitHub (elle saute souvent) : créer les voix tout de suite.
