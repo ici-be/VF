@@ -7,6 +7,9 @@
   --muted: #525c6b;
   --encre-douce: #3a4a63;  /* liens du menu (ordinateur) : moins austère que --fg */
   --line: #ddd9cf;
+  --contour: #b9bfc9;      /* le bord des boutons blancs : moins dur que --fg */
+  --choisi: #dfe5ee;       /* un onglet ou un choix actif, sans matière */
+  --choisi-fg: #2b3a52;
   --accent: #bd4f0c;       /* orange (texte, repères) */
   --flamme: #ffce47;       /* le jaune du flambeau : action principale, progression */
   --accent-fg: #ffffff;
@@ -28,14 +31,14 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #0f141c; --panel: #171e29; --panel-2: #1e2734; --fg: #e8edf4; --muted: #9aa6b8; --encre-douce: #c9d3e1; --line: #2b3646;
+    --bg: #0f141c; --panel: #171e29; --panel-2: #1e2734; --fg: #e8edf4; --muted: #9aa6b8; --encre-douce: #c9d3e1; --line: #2b3646; --contour: #4a5870; --choisi: #2c3a50; --choisi-fg: #e8edf4;
     --accent: #ff8a45; --accent-fg: #1a0e05; --accent-bg: #3a2414; --blue: #8db6ff; --blue-bg: #1c2b45; --blue-fg: #0d1626;
     --ok: #74d6a0; --ok-bg: #143323; --mid: #ffc46b; --mid-bg: #3a2c12; --ko: #ff8f82; --ko-bg: #3d1a17;
     --shadow: 0 1px 2px rgb(0 0 0 / 30%); color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #0f141c; --panel: #171e29; --panel-2: #1e2734; --fg: #e8edf4; --muted: #9aa6b8; --encre-douce: #c9d3e1; --line: #2b3646;
+  --bg: #0f141c; --panel: #171e29; --panel-2: #1e2734; --fg: #e8edf4; --muted: #9aa6b8; --encre-douce: #c9d3e1; --line: #2b3646; --contour: #4a5870; --choisi: #2c3a50; --choisi-fg: #e8edf4;
   --accent: #ff8a45; --accent-fg: #1a0e05; --accent-bg: #3a2414; --blue: #8db6ff; --blue-bg: #1c2b45; --blue-fg: #0d1626;
   --ok: #74d6a0; --ok-bg: #143323; --mid: #ffc46b; --mid-bg: #3a2c12; --ko: #ff8f82; --ko-bg: #3d1a17;
   --shadow: 0 1px 2px rgb(0 0 0 / 30%); color-scheme: dark;
@@ -83,7 +86,7 @@ button { -webkit-tap-highlight-color: transparent; -webkit-user-select: none; us
 
 .go { background: var(--flamme); color: #1b2430; border: 0; border-radius: 16px; padding: 14px 26px; font-weight: 700; font-size: 1.1rem; display: inline-flex; gap: 10px; align-items: center; }
 .go:disabled { opacity: .45; cursor: not-allowed; }
-.second { background: var(--panel); border: 2px solid var(--fg); border-radius: 16px; padding: 10px 18px; font-weight: 700; }
+.second { background: var(--panel); border: 2px solid var(--contour); border-radius: 16px; padding: 10px 18px; font-weight: 700; }
 
 .bloc { display: flex; flex-direction: column; gap: 10px; }
 .bloc > h2 { font: 700 1.4rem/1.1 var(--display); margin: 0; display: flex; gap: 10px; align-items: baseline; }
@@ -97,9 +100,9 @@ button { -webkit-tap-highlight-color: transparent; -webkit-user-select: none; us
 
 .segment { display: flex; flex-wrap: wrap; gap: 6px; }
 .segment button { border: 1.5px solid var(--line); background: var(--panel); border-radius: 8px; padding: 7px 12px; }
-.segment button[aria-pressed="true"] { border-color: var(--fg); background: var(--fg); color: var(--panel); font-weight: 700; }
+.segment button[aria-pressed="true"] { border-color: var(--choisi); background: var(--choisi); color: var(--choisi-fg); font-weight: 700; }
 .segment button[aria-pressed="true"] .n { color: inherit; }
-.entete .second { padding: 8px 12px; }
+.entete .second { padding: 8px 14px; display: inline-flex; align-items: center; gap: 8px; }
 
 .case { display: flex; gap: 10px; align-items: center; font-size: .95rem; }
 .case input { width: 20px; height: 20px; accent-color: var(--accent); }
@@ -190,6 +193,8 @@ kbd { font: .8rem ui-monospace, monospace; border: 1px solid var(--line); border
 .tableau .extra { color: var(--muted); font-size: .88rem; display: block; }
 .tableau .extra i { font-style: normal; font-weight: 700; color: var(--fg); }
 .ecouter { border: 0; background: none; padding: 0 4px; color: var(--blue); }
+.ecouter svg { vertical-align: -.2em; }
+.tableau .ecouter { margin-left: 4px; color: var(--encre-douce); }
 /* les dessins des définitions (géométrie) : sur fond clair, même en mode sombre (tracés à l'encre) */
 .dessin { display: block; flex: none; width: 144px; height: 108px; background: #fbfcfe; border: 1px solid #e3e8ef; border-radius: 10px; }
 .dessin.grand { width: min(300px, 100%); height: auto; aspect-ratio: 4 / 3; border-radius: 14px; }

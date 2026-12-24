@@ -4,6 +4,7 @@ import type { ComponentChildren } from 'preact'
 import { CalendarCheck, Volume2, VolumeX } from 'lucide-preact'
 import { contenu, type Matiere, type Vocabulaire } from '../lib/mots'
 import { cleChapitre, SEP, type Reglages } from '../lib/reglages'
+import { separerJournal, type Sauvegarde } from '../lib/progression'
 import { apparence } from '../lib/apparence'
 import { interroDe } from '../lib/interro'
 import { nombre } from '../lib/texte'
@@ -65,17 +66,20 @@ interface Props {
   /** sans « combiner » (Suivi) : les matières ne montrent pas de choix */
   combiner?: boolean
   setCombiner?: (c: boolean) => void
+  /** page des parents : la matière montrée, et la progression de l'enfant au lieu de celle de l'appareil */
+  choisies?: string[]
+  donnees?: Sauvegarde
   children: ComponentChildren
 }
 
-export function Cadre({ voc, r, setReglages, page, aller, nbDuJour, clic, combiner, setCombiner, children }: Props) {
+export function Cadre({ voc, r, setReglages, page, aller, nbDuJour, clic, combiner, setCombiner, choisies, donnees, children }: Props) {
   return (
     <div class={`accueil large cadre-${page} ${teinteDe(r.matieres)}`}>
       <aside>
         <header class="marque"><Logo />{page === 'accueil' ? <h1>Woordjes</h1> : <p class="nom-appli">Woordjes</p>}</header>
-        <nav aria-label="Matières"><ChoixMatieres voc={voc} choisies={r.matieres} montrerChoix={!!setCombiner} clic={clic} /></nav>
+        <nav aria-label="Matières"><ChoixMatieres voc={voc} choisies={choisies ?? r.matieres} montrerChoix={!!setCombiner || !!choisies} clic={clic} donnees={donnees} /></nav>
         {setCombiner && <button class="combiner" aria-pressed={combiner} onClick={() => setCombiner(!combiner)}>{combiner ? 'Terminé' : 'Combiner des matières'}</button>}
-        <Semaine />
+        <Semaine j={donnees && separerJournal(donnees.journal ?? {}).journal} />
       </aside>
       <main>
         <div class="haut">

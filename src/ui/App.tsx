@@ -258,7 +258,7 @@ export function App() {
       return <Suivi voc={voc} reglages={reglages} setReglages={setReglages} aller={aller} nbDuJour={nbDuJour}
         parents={() => setEcran({ nom: 'parents', prenom: '', cle: Date.now() })} />
     case 'parents':
-      return <Parents key={ecran.cle} voc={voc} prenom={ecran.prenom} retour={() => setEcran({ nom: 'accueil' })} />
+      return <Parents key={ecran.cle} voc={voc} prenom={ecran.prenom} reglages={reglages} setReglages={setReglages} aller={aller} nbDuJour={nbDuJour} />
     case 'seance':
       return (
         <Seance

@@ -39,8 +39,8 @@
 .large .matiere.choisie .jauge { background: rgb(255 255 255 / 28%); }
 .large .matiere.choisie .su { background: var(--flamme); }
 .large .matiere.choisie .en-cours { background: color-mix(in srgb, var(--flamme) 55%, transparent); }
-.combiner { min-height: 44px; padding: 0 14px; border: 2px solid var(--fg); border-radius: 14px; background: var(--panel); color: var(--fg); font-weight: 700; font-size: 1rem; }
-.combiner[aria-pressed="true"] { background: var(--fg); color: var(--panel); }
+.combiner { min-height: 44px; padding: 0 14px; border: 2px solid var(--contour); border-radius: 14px; background: var(--panel); color: var(--fg); font-weight: 700; font-size: 1rem; }
+.combiner[aria-pressed="true"] { background: var(--choisi); border-color: var(--choisi); color: var(--choisi-fg); }
 
 .semaine { background: var(--panel); border-radius: 20px; }
 .semaine p { margin: 0 0 4px; font-weight: 700; }
@@ -52,16 +52,16 @@
 .large .semaine { margin-top: auto; padding: 6px 4px 0; border-radius: 0; }
 .accueil:not(.large) .semaine { padding: 11px 14px 9px; }
 
-.accueil.large .jour-accueil { min-height: 48px; padding: 0 20px; border: 0; border-radius: 24px; background: var(--fg); color: #fff; font-weight: 700; display: flex; align-items: center; gap: 10px; }
-.jour-accueil svg { color: var(--flamme); }
+.accueil.large .jour-accueil { min-height: 48px; padding: 0 20px; border: 0; border-radius: 24px; background: var(--mid-bg); color: var(--fg); font-weight: 700; display: flex; align-items: center; gap: 10px; }
+.jour-accueil svg { color: var(--accent); }
 .jour-carte .jour-accueil svg { color: inherit; }
 .nav-haut { display: flex; gap: 2px; }
 /* l'appli installée garde sa barre d'onglets en bas : pas de liens en double */
 @media (display-mode: standalone), (display-mode: window-controls-overlay) { .nav-haut { display: none; } }
 .lien-nav { border: 0; background: transparent; min-height: 48px; padding: 0 14px; border-radius: 24px; display: inline-flex; align-items: center; gap: 8px; font-weight: 700; }
 .lien-nav:hover { background: var(--panel); }
-.lien-nav[aria-current="page"] { background: var(--fg); color: var(--panel); }
-.lien-nav[aria-current="page"] .n { color: #1b2430; }
+/* la page ouverte et l'onglet choisi : la teinte pâle de la matière, pas du noir */
+.lien-nav[aria-current="page"] { background: var(--teinte, var(--choisi)); color: var(--bord, var(--choisi-fg)); }
 .lien-nav .n { background: var(--flamme); font-size: .82rem; border-radius: 999px; padding: 0 8px; }
 
 /* Mots et Suivi dans le cadre (ordinateur) : toute la largeur, la couleur de la matière */
@@ -124,10 +124,10 @@
 .bas-commencer .lancer { width: 100%; max-width: 608px; margin: 0 auto; display: flex; }
 
 /* téléphone : l'écran des matières */
-.accueil .jour-carte { background: var(--fg); border-radius: 26px; min-height: 152px; padding: 18px 150px 18px 20px; display: flex; flex-direction: column; align-items: flex-start; }
+.accueil .jour-carte { background: var(--encre-douce); border-radius: 26px; min-height: 152px; padding: 18px 150px 18px 20px; display: flex; flex-direction: column; align-items: flex-start; }
 .jour-carte h2 { font-size: 1.7rem; }
 .jour-carte p { margin: 4px 0 12px; }
-.jour-carte .go { position: relative; z-index: 1; box-shadow: 0 0 0 5px var(--fg); margin-top: auto; min-height: 48px; padding: 0 20px; border-radius: 15px; font: 800 1.2rem/1 var(--display); gap: 9px; }
+.jour-carte .go { position: relative; z-index: 1; box-shadow: 0 0 0 5px var(--encre-douce); margin-top: auto; min-height: 48px; padding: 0 20px; border-radius: 15px; font: 800 1.2rem/1 var(--display); gap: 9px; }
 .jour-carte .scene-mini { --larg: 108px; width: 140px; height: 100%; padding-bottom: 4px; }
 .jour-carte .scene-mini::before { width: 184px; height: 184px; left: 0; top: 16px; background: var(--flamme); }
 .accueil:not(.large) .matieres { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
@@ -146,7 +146,7 @@
 .matieres-accueil .titre-onglets { margin-block: -6px -2px; }
 .onglets { display: flex; flex-wrap: wrap; gap: 4px; }
 .onglet { min-height: 44px; padding: 0 16px; border: 0; border-radius: 22px; background: transparent; font-weight: 700; display: inline-flex; align-items: center; gap: 7px; }
-.onglet[aria-selected="true"] { background: var(--fg); color: #fff; }
+.onglet[aria-selected="true"] { background: var(--teinte, var(--choisi)); color: var(--bord, var(--choisi-fg)); }
 .onglet .point { width: 8px; height: 8px; border-radius: 50%; background: var(--accent); }
 .tuiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(212px, 100%), 1fr)); gap: 10px; }
 .tuile { min-width: 0; min-height: 72px; padding: 10px 14px; border: 0; border-radius: 18px; background: var(--panel); text-align: left; display: flex; align-items: center; gap: 13px; }

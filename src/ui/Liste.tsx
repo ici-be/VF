@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'preact/hooks'
-import { ClipboardCheck } from 'lucide-preact'
+import { ArrowRight, ClipboardCheck, Printer, Volume2 } from 'lucide-preact'
 import { langueDe } from '../lib/apparence'
 import { derniersAjouts, type Mot, type Vocabulaire } from '../lib/mots'
 import { aReviser, bornesPages, chapitreSeul, exercice, motsChoisis, pagesChoisies, questionsChoisies, type ExerciceId, type Reglages } from '../lib/reglages'
@@ -185,10 +185,10 @@ export function Liste({ voc, reglages, vueInitiale, setReglages, aller, nbDuJour
         <header class="entete">
           {!large && <button class="icone" onClick={aller.accueil} aria-label="Retour au menu">←</button>}
           <h1>{large && vue !== 'nouveaux' ? <NomsCote noms={reglages.matieres} /> : vue === 'revoir' ? 'À revoir' : vue === 'primitifs' ? 'Temps primitifs' : vue === 'nouveaux' ? 'Nouveaux mots' : vue === 'questions' ? 'Questions de cours' : 'Liste des mots'}</h1>
-          {vue === 'questions' && mots.length > 0 && <button class="second" onClick={() => setFeuille(true)} title="Les questions avec des lignes pour répondre, les réponses sur une page à part">🖨 Interro</button>}
-          <button class="second" onClick={() => print()} title="Imprimer (Ctrl+P)">🖨 Imprimer</button>
+          {vue === 'questions' && mots.length > 0 && <button class="second" onClick={() => setFeuille(true)} title="Les questions avec des lignes pour répondre, les réponses sur une page à part"><Printer size={19} strokeWidth={2} aria-hidden="true" />Interro</button>}
+          <button class="second" onClick={() => print()} title="Imprimer (Ctrl+P)"><Printer size={19} strokeWidth={2} aria-hidden="true" />Imprimer</button>
           {entrainer && <button class="go" disabled={!entrainer.n} onClick={entrainer.clic}
-            title={entrainer.n ? undefined : `L’exercice « ${entrainer.nom} » ne convient à aucun de ces mots`}>S’entraîner · {entrainer.nom} ▶</button>}
+            title={entrainer.n ? undefined : `L’exercice « ${entrainer.nom} » ne convient à aucun de ces mots`}>S’entraîner · {entrainer.nom} <ArrowRight size={19} strokeWidth={2.4} aria-hidden="true" /></button>}
         </header>
         {(!large || vue === 'nouveaux') && <p class="etat">{vue === 'nouveaux' ? 'Toutes les matières, quel que soit le choix du menu.' : <span><NomsMatieres voc={voc} r={reglages} /> · la matière et les chapitres se choisissent dans le menu.</span>}</p>}
       </div>
@@ -221,11 +221,11 @@ export function Liste({ voc, reglages, vueInitiale, setReglages, aller, nbDuJour
           <p>{aRevoir.length > 1 ? `Les ${aRevoir.length} ${ratesNom} raté${e}s` : aRevoir.length === 1 ? (enQuestions ? 'La question ratée' : 'Le mot raté') : 'Les mots ratés'} ces 30 derniers jours (à l’appli ou à une interro en classe) et pas encore {accord(aRevoir.length, `rattrapé${e}`)}, les plus souvent raté{e}s d’abord (30 au maximum). Ce qui est réussi plusieurs fois de suite sort de la liste.</p>
           {motsRates.length > 0 && (
             serieARevoir.length
-              ? <button class="go" onClick={() => lancer(serieARevoir)}>S’entraîner sur {motsRates.length > 1 ? 'ces mots' : 'ce mot'} · {ex.nom} ▶</button>
+              ? <button class="go" onClick={() => lancer(serieARevoir)}>S’entraîner sur {motsRates.length > 1 ? 'ces mots' : 'ce mot'} · {ex.nom} <ArrowRight size={19} strokeWidth={2.4} aria-hidden="true" /></button>
               : <p class="astuce gauche">L’exercice « {ex.nom} » ne convient à aucun de ces mots : choisis-en un autre dans le menu.</p>
           )}
           {serieQuestions.length > 0 && (
-            <button class="go" onClick={() => lancerAvec('questions', serieQuestions)}>S’entraîner sur {questionsRatees.length > 1 ? 'ces questions' : 'cette question'} · Questions de cours ▶</button>
+            <button class="go" onClick={() => lancerAvec('questions', serieQuestions)}>S’entraîner sur {questionsRatees.length > 1 ? 'ces questions' : 'cette question'} · Questions de cours <ArrowRight size={19} strokeWidth={2.4} aria-hidden="true" /></button>
           )}
         </div>
       )}
@@ -233,7 +233,7 @@ export function Liste({ voc, reglages, vueInitiale, setReglages, aller, nbDuJour
         <div class="bandeau">
           <p>{nombre(nouveaux.mots.length, 'mot')} {accord(nouveaux.mots.length, 'ajouté')} au tableau le {dateNouveaux}, toutes matières confondues, dans l’ordre du cours.</p>
           {serieNouveaux.length
-            ? <button class="go" onClick={() => lancer(serieNouveaux)}>S’entraîner sur ces mots · {ex.nom} ▶</button>
+            ? <button class="go" onClick={() => lancer(serieNouveaux)}>S’entraîner sur ces mots · {ex.nom} <ArrowRight size={19} strokeWidth={2.4} aria-hidden="true" /></button>
             : <p class="astuce gauche">L’exercice « {ex.nom} » ne convient à aucun de ces mots : choisis-en un autre dans le menu.</p>}
         </div>
       )}
@@ -256,7 +256,7 @@ export function Liste({ voc, reglages, vueInitiale, setReglages, aller, nbDuJour
                 const v = verbe(m.verbe!)!
                 return (
                   <tr>
-                    <td class="nl">{v.inf}<button class="ecouter" onClick={() => parler(v.lecturePrimitifs, 'nl')} aria-label={`Écouter ${v.inf}`} title="Écouter">🔊</button></td>
+                    <td class="nl">{v.inf}<button class="ecouter" onClick={() => parler(v.lecturePrimitifs, 'nl')} aria-label={`Écouter ${v.inf}`} title="Écouter"><Volume2 size={18} strokeWidth={2} aria-hidden="true" /></button></td>
                     {PRIMITIFS.map(p => {
                       const formes = p.formes(v)
                       // le participe : une forme par ligne, l'auxiliaire en maigre dans une colonne fixe (les participes s'alignent)
@@ -298,7 +298,7 @@ export function Liste({ voc, reglages, vueInitiale, setReglages, aller, nbDuJour
                             {l.vraag?.interro && <ClipboardCheck class="icone-interro" size={11} strokeWidth={1.8} aria-hidden="true" />}
                           </span>
                           <span class="actions-mot">
-                            <button class="ecouter" onClick={() => parler(l.det ? `${l.det} ${l.nl}` : l.nl, langueDe(l))} aria-label={`Écouter ${l.nl}`} title="Écouter">🔊</button>
+                            <button class="ecouter" onClick={() => parler(l.det ? `${l.det} ${l.nl}` : l.nl, langueDe(l))} aria-label={`Écouter ${l.nl}`} title="Écouter"><Volume2 size={18} strokeWidth={2} aria-hidden="true" /></button>
                             {l.getal === undefined && <BoutonSignaler classe="signaler-ligne" onClick={() => setASignaler(l)} />}
                           </span>
                         </div>

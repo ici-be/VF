@@ -9,8 +9,8 @@ const Flamme = () => (
   </svg>
 )
 
-export function Semaine({ maintenant = Date.now() }: { maintenant?: number }) {
-  const serie = serieDeJours(maintenant), j = journal(), auj = jourIso(maintenant)
+export function Semaine({ maintenant = Date.now(), j = journal() }: { maintenant?: number; j?: Record<string, number> }) {
+  const serie = serieDeJours(maintenant, j), auj = jourIso(maintenant)
   const lundi = new Date(maintenant)
   lundi.setHours(12, 0, 0, 0)
   lundi.setDate(lundi.getDate() - ((lundi.getDay() + 6) % 7))

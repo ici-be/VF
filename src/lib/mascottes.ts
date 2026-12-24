@@ -53,11 +53,10 @@ function manche([x0, y0]: number[], [cx, cy]: number[], [x1, y1]: number[], coul
     <path d="M${haut.join(' L')} L${[...bas].reverse().join(' L')}" fill="none" ${t}/>
     ${revers && `<path d="M${b0} L${b1} L${b2} L${b3} Z" fill="${revers}" ${t}/>`}`
 }
-/** Le poing droit, autour du manche : quatre doigts et le pouce. */
+/** Le poing droit, autour du manche : quatre doigts, dont les bouts reviennent vers le corps ; le pouce, derrière l'objet tenu, ne se voit pas. */
 const poing = (x: number, y: number, main: string) => `<g transform="translate(${x} ${y})">
   ${forme('M-5.2 -3.4 Q-5.4 -5.4 -3 -5.6 L3.4 -5.4 Q5.6 -5 5.6 -2.8 L5.4 3.2 Q5 5.4 2.8 5.4 L-3 5.2 Q-5.2 5 -5.2 3 Z', main, 'M2.6 -5.4 L3.4 -5.4 Q5.6 -5 5.6 -2.8 L5.4 3.2 Q5 5.4 2.8 5.4 L-3 5.2 Q-4.6 5 -5 3.6 Q2.6 4.4 2.6 -5.4 Z')}
-  <path d="M.6 -2.7 L5.2 -2.7 M.4 0 L5.4 0 M.6 2.7 L5 2.7" stroke="${TRAIT}" stroke-width="1" stroke-linecap="round" opacity=".6"/>
-  <path d="M-4.8 -2.6 Q-1.4 -4 -.4 -1.4 Q-.4 .6 -3 .4" fill="${main}" stroke="${TRAIT}" stroke-width="1.1" stroke-linecap="round"/></g>`
+  <path d="M-.6 -2.7 L-5.2 -2.7 M-.4 0 L-5.4 0 M-.6 2.7 L-5 2.7" stroke="${TRAIT}" stroke-width="1" stroke-linecap="round" opacity=".6"/></g>`
 // deux poses du bras droit : au repos (flambeau à hauteur d'épaule) et levé (pendant le saut, flambeau brandi bien droit)
 const bras = (couleur: string, main: string, revers = '') => `<g class="bras-d repos">
   ${manche([73.5, 71], [80, 73.5], [88, 71], couleur, revers)}
@@ -67,9 +66,10 @@ const bras = (couleur: string, main: string, revers = '') => `<g class="bras-d r
   ${manche([73, 70.5], [81, 68], [85, 53], couleur, revers)}
   <g transform="translate(-6 -22)">${FLAMBEAU}</g>
   ${poing(86, 49, main)}</g>`
-const mainGauche = (x: number, y: number, main: string) => `<g transform="translate(${x} ${y})">
-  ${forme('M-4.6 -1 Q-4.4 -4.8 0 -4.8 Q4.6 -4.6 4.7 0 Q4.6 4.6 0 4.7 Q-4.6 4.4 -4.6 -1 Z', main, 'M2 -4.4 Q4.6 -3.6 4.7 0 Q4.6 4.6 0 4.7 Q-2.6 4.6 -3.8 2.8 Q3 3.4 2 -4.4 Z')}
-  <path d="M-4.2 -.9 L-.8 -.9 M-4.2 1.7 L-1.2 1.7" stroke="${TRAIT}" stroke-width="1" stroke-linecap="round" opacity=".6"/></g>`
+/** L'autre poing : le miroir de celui du flambeau (bouts des doigts côté corps) ; l'ombre reste à droite. */
+const mainGauche = (x: number, y: number, main: string) => `<g transform="translate(${x} ${y}) scale(.92)">
+  ${forme('M5.2 -3.4 Q5.4 -5.4 3 -5.6 L-3.4 -5.4 Q-5.6 -5 -5.6 -2.8 L-5.4 3.2 Q-5 5.4 -2.8 5.4 L3 5.2 Q5.2 5 5.2 3 Z', main, 'M3 -5.6 Q5.4 -5.4 5.2 -3.4 L5.2 3 Q5.2 5 3 5.2 L-2.8 5.4 Q-4.6 5.4 -5.2 3.8 Q3.4 4.6 3 -5.6 Z')}
+  <path d="M.6 -2.7 L5.2 -2.7 M.4 0 L5.4 0 M.6 2.7 L5 2.7" stroke="${TRAIT}" stroke-width="1" stroke-linecap="round" opacity=".6"/></g>`
 const brasGauche = (couleur: string, main: string, x: number, y: number, revers = '') =>
   manche([47.5, 71], [39.5, 77], [x + (44 - x) * .1, y - 3], couleur, revers) + mainGauche(x, y, main)
 
@@ -246,7 +246,7 @@ const DESSINS: Record<Mascotte, string> = {
       ${forme('M45 68 Q60 60 75 68 C81.4 80 82.4 95.4 76.5 105 Q71 114.4 60 114.4 Q49 114.4 43.5 105 C37.6 95.4 38.6 80 45 68 Z', '#6dbf60', 'M69 65 L75 68 C81.4 80 82.4 95.4 76.5 105 Q71 114.4 60 114.4 Q56 114.4 53 113.4 Q78 106 69 65 Z', '<path d="M50.4 76 Q60 71 69.6 76 C73 86 73 96 68.4 103 Q65 108.4 60 108.4 Q55 108.4 51.6 103 C47 96 47 86 50.4 76 Z" fill="#dcf0b4"/><path d="M50 88 Q60 91 70.4 88 M50 96.4 Q60 99.6 70 96.4" stroke="#b7d489" stroke-width="1.3" fill="none" stroke-linecap="round"/>')}
       ${manche([46.5, 72], [38, 78], [36.4, 84], '#6dbf60')}
       <g class="fiole"><g transform="translate(36 90)">${fiole('#7cc576', '#b5e6a4')}</g></g>
-      <path d="M40.6 78.4 Q38 75.4 33.4 76.4 Q30.4 77.2 31.6 79 Q30.2 80.2 31.8 81.6 Q31 83.4 33.6 83.8 Q38 84.4 40.8 82.4 Z" fill="#6dbf60" ${t}/>
+      ${mainGauche(36, 79.6, '#58a84e')}
       ${bras('#6dbf60', '#58a84e')}
       ${forme('M37 52 Q37 38 50 35.6 Q60 33.4 70 35.6 Q83 38 83 52 Q82 66 60 66.6 Q38 66 37 52 Z', '#6dbf60', 'M72 36.2 Q83 39 83 52 Q82 66 60 66.6 Q54 66.4 50 65.4 Q80 62 72 36.2 Z', '<ellipse cx="45.6" cy="53" rx="3.6" ry="2.4" fill="#f08a7a" opacity=".5"/><ellipse cx="74.4" cy="53" rx="3.6" ry="2.4" fill="#f08a7a" opacity=".5"/>')}
       <circle cx="49" cy="37" r="9.4" fill="#6dbf60" ${t}/><circle cx="71" cy="37" r="9.4" fill="#6dbf60" ${t}/>
@@ -376,7 +376,7 @@ const DESSINS: Record<Mascotte, string> = {
       <g class="fiole"><g transform="translate(37 90)">
         <circle class="halo" r="15" cy="-1" fill="#8dffab" opacity=".4"/>
         ${fiole('#5df089', '#c8ffd6')}</g></g>
-      <path d="M41.6 78.4 Q39 75.4 34.4 76.4 Q31.4 77.2 32.6 79 Q31.2 80.2 32.8 81.6 Q32 83.4 34.6 83.8 Q39 84.4 41.8 82.4 Z" fill="${peau}" ${t}/>
+      ${mainGauche(37, 79.6, peau)}
       ${bras('#4b4f69', peau, '#fff')}
       <g class="chignon">${forme('M60 11 Q71 11.4 71 21.6 Q70 31 60 31 Q50 31 49 21.6 Q49 11.4 60 11 Z', '#a37a50', 'M65 12 Q71 14 71 21.6 Q70 31 60 31 Q58 31 56 30.4 Q69 26 65 12 Z')}
         <path d="M54 20 Q56 14.6 62 15.6 Q67 17 66 22 Q64 25.6 60 24.4 Q57 22.4 60 20" stroke="#6e4c2c" stroke-width="1.3" fill="none" stroke-linecap="round"/></g>

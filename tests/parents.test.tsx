@@ -8,6 +8,7 @@ import { estPageParents, erreursDe, joursDe, lienParents, noteSur20, parExercice
 import { _reinitialiser, compterVu, fusionner, journal, noter, recordDeJours, remplacer, sauvegarde, type Sauvegarde } from '../src/lib/progression'
 import { compresser } from '../src/lib/script'
 import { ecrire, lire } from '../src/lib/stockage'
+import { chargerReglages } from '../src/lib/reglages'
 import type { Vocabulaire } from '../src/lib/mots'
 
 const midi = (d: string) => new Date(d + 'T12:00').getTime()
@@ -63,7 +64,7 @@ describe('résultats par exercice', () => {
 describe('page des parents', () => {
   let racine: HTMLElement
   const attendre = () => act(async () => { await new Promise(r => setTimeout(r, 60)) })
-  const monter = (prenom: string) => act(() => render(<Parents voc={voc} prenom={prenom} retour={() => {}} />, racine))
+  const monter = (prenom: string) => act(() => render(<Parents voc={voc} prenom={prenom} reglages={chargerReglages(voc)} setReglages={() => {}} nbDuJour={0} aller={{ accueil() {}, reviser() {}, suivi() {}, nouveaux() {}, mots() {} }} />, racine))
   beforeEach(() => { racine = document.body.appendChild(document.createElement('div')); window.scrollTo = () => {} })
   afterEach(() => { act(() => render(null, racine)); racine.remove(); vi.unstubAllGlobals() })
 
@@ -91,6 +92,22 @@ describe('page des parents', () => {
     expect(f).toHaveBeenCalledTimes(1)
     expect(JSON.parse(f.mock.calls[0][1].body as string)).toEqual({ action: 'profil', nom: 'emma', appareil: 'parent' })
     expect([lire('utilisateur', ''), sauvegarde().progression]).toEqual(['', {}])
+  })
+  it('l’enfant en mémoire s’ouvre d’office, dans le cadre ; une matière à gauche filtre', async () => {
+    noter('bodem', 'juste', Date.now(), chemie('qcm'))
+    const donnees = await compresser(sauvegarde())
+    appareilNeuf('parent'); ecrire('parents-prenom', 'Emma')
+    vi.stubGlobal('fetch', async () => ({ json: async () => ({ ok: true, nom: 'Emma', existe: true, donnees }) }))
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener() {}, removeEventListener() {} }))
+    monter(''); await attendre()
+    expect(racine.querySelector('h1')!.textContent).toBe('Résultats d’Emma')
+    expect(racine.querySelector('#eleve')).toBeNull()
+    expect(racine.querySelector('.nav-haut [aria-current=page]')!.textContent).toContain('Suivi')
+    expect(racine.querySelector('.matiere [aria-label*="1 en cours"]')).not.toBeNull()   // la progression de l'enfant, pas celle de l'appareil
+    act(() => racine.querySelector<HTMLElement>('.matiere')!.click())
+    expect(racine.textContent).toContain('Seulement Chemie')
+    act(() => [...racine.querySelectorAll('button')].find(b => b.textContent === 'Un autre enfant')!.click())
+    expect(racine.querySelector('#eleve')).not.toBeNull()
   })
   it('prénom inconnu, ou pas de réseau : le dit', async () => {
     vi.stubGlobal('fetch', async () => ({ json: async () => ({ ok: true, nom: 'Xyz', existe: false, donnees: '' }) }))

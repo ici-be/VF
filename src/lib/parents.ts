@@ -4,6 +4,7 @@
 import type { Mot, Vocabulaire } from './mots'
 import { lireCleResultat, separerJournal, type Sauvegarde, type Suivi } from './progression'
 import { appeler, decompresser, racine } from './script'
+import { ecrire, lire } from './stockage'
 import { memeNom, nettoyerNom, nomUtilisateur, synchroniser } from './utilisateur'
 
 const PREFIXE = '#parents'
@@ -13,6 +14,10 @@ export function prenomParents(hash: string): string {
   try { return nettoyerNom(decodeURIComponent(hash.slice(PREFIXE.length + 1))) } catch { return '' }
 }
 export const lienParents = (nom: string, base = racine()) => `${base}${PREFIXE}=${encodeURIComponent(nettoyerNom(nom))}`
+
+/** L'enfant à montrer d'office : le dernier consulté ici, sinon l'utilisateur de cet appareil ; vide si aucun. */
+export const eleveEnMemoire = () => lire<string>('parents-prenom', '') || nomUtilisateur()
+export const retenirEleve = (nom: string) => ecrire('parents-prenom', nom)
 
 export interface Eleve { nom: string; donnees: Sauvegarde }
 

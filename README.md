@@ -131,8 +131,9 @@ ne vont dans le tableau.
   matière et par chapitre, erreurs qui reviennent, et le **lien de transfert** pour réunir la
   progression de deux appareils (rien ne passe par le tableau ; pour chaque mot, la plus récente
   l'emporte).
-- **Parents** (bouton en haut de Suivi, ou l'adresse `https://ici.be/VF/#parents`) : taper le prénom de l'enfant
-  montre sa dernière utilisation, ses exercices avec leurs résultats (7 jours, 30 jours ou tout, puis jour par jour)
+- **Parents** (bouton en haut de Suivi, ou l'adresse `https://ici.be/VF/#parents`) : les résultats de l'enfant en mémoire (le dernier
+  consulté sur l'appareil, sinon son utilisateur), ou d'un prénom à taper :
+  sa dernière utilisation, ses exercices avec leurs résultats (7 jours, 30 jours ou tout, puis jour par jour)
   et ce qui reste à revoir. Rien n'est modifié et l'appareil du parent ne change pas d'utilisateur. Il faut que
   l'enfant ait choisi ce prénom sur ses appareils. Pas de mot de passe : qui connaît le prénom voit la page. Le
   lien `…/#parents=Emma` l'ouvre directement. Les compteurs par exercice voyagent dans le journal de la

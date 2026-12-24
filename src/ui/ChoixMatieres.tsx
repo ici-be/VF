@@ -4,6 +4,7 @@ import type { Vocabulaire } from '../lib/mots'
 import { apparence, langueMatiere } from '../lib/apparence'
 import { svgBuste } from '../lib/mascottes'
 import { bilanDe, suivis } from '../lib/bilan'
+import { suivi, type Sauvegarde } from '../lib/progression'
 
 interface Props {
   voc: Vocabulaire
@@ -11,16 +12,18 @@ interface Props {
   /** montrer les matières choisies (sur téléphone, seulement quand on en combine) */
   montrerChoix: boolean
   clic: (nom: string) => void
+  /** la progression d'un enfant (page des parents) ; sinon celle de l'appareil */
+  donnees?: Sauvegarde
 }
 
-export function ChoixMatieres({ voc, choisies, montrerChoix, clic }: Props) {
+export function ChoixMatieres({ voc, choisies, montrerChoix, clic, donnees }: Props) {
   return (
     <div class="matieres">
       {/* les matières en néerlandais (immersion) d'abord, puis celles données en français */}
       {[...voc.matieres].sort((a, b) => Number(langueMatiere(a.nom) === 'fr') - Number(langueMatiere(b.nom) === 'fr')).map(m => {
         const a = apparence(m.nom)
         const choisie = montrerChoix && choisies.includes(m.nom)
-        const b = bilanDe(suivis([...m.mots, ...(m.questions ?? [])]))
+        const b = bilanDe(suivis([...m.mots, ...(m.questions ?? [])]), donnees ? id => donnees.progression?.[id] : suivi)
         const pc = (n: number) => `${b.total ? (n / b.total) * 100 : 0}%`
         const ou = `${b.su} su${b.su > 1 ? 's' : ''}, ${b.enCours} en cours, sur ${b.total}`
         return (

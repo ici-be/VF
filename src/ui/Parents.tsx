@@ -1,18 +1,20 @@
 import { useEffect, useState } from 'preact/hooks'
 import { Check, Search, Users } from 'lucide-preact'
 import { TROU, type Vocabulaire } from '../lib/mots'
-import { consulter, erreursDe, joursDe, lienParents, noteSur20, parExercice, type Eleve, type Ligne } from '../lib/parents'
+import { consulter, eleveEnMemoire, erreursDe, joursDe, lienParents, noteSur20, parExercice, retenirEleve, type Eleve, type Ligne } from '../lib/parents'
 import { serieDeJours, separerJournal } from '../lib/progression'
 import { jourIso } from '../lib/interro'
-import { EXERCICES } from '../lib/reglages'
+import { EXERCICES, type Reglages } from '../lib/reglages'
+import { useLarge } from '../lib/ecran'
 import { apparence } from '../lib/apparence'
 import { copierBientot } from '../lib/liens'
-import { lire, ecrire } from '../lib/stockage'
-import { accord, nombre } from '../lib/texte'
+import { accord, deNom, nombre } from '../lib/texte'
 import { NomMatiere, nomChapitre } from './Matieres'
+import { Cadre } from './Cadre'
+import type { Aller } from './Navigation'
 import { Calendrier } from './Suivi'
 
-// La page des parents : un prénom à taper, puis ce que l'enfant a fait, jour par jour et par exercice.
+// La page des parents : l'enfant en mémoire (ou un prénom à taper), puis ce que l'enfant a fait, jour par jour et par exercice.
 
 const PERIODES = [{ jours: 7, nom: '7 jours' }, { jours: 30, nom: '30 jours' }, { jours: 0, nom: 'Tout' }]
 const nomExercice = (id: string) => EXERCICES.find(e => e.id === id)?.nom ?? id
@@ -45,49 +47,74 @@ function Lignes({ lignes }: { lignes: Ligne[] }) {
   )
 }
 
-export function Parents({ voc, prenom, retour }: { voc: Vocabulaire; prenom: string; retour: () => void }) {
-  const [saisie, setSaisie] = useState(() => prenom || lire<string>('parents-prenom', ''))
+interface Props {
+  voc: Vocabulaire
+  /** le prénom de l'adresse ; vide : l'enfant en mémoire */
+  prenom: string
+  reglages: Reglages
+  setReglages: (r: Reglages) => void
+  aller: Aller
+  nbDuJour: number
+}
+
+export function Parents({ voc, prenom, reglages, setReglages, aller, nbDuJour }: Props) {
+  const large = useLarge()
+  const [saisie, setSaisie] = useState(() => prenom || eleveEnMemoire())
+  // ordinateur : une matière choisie à gauche ne montre que ses résultats ; un deuxième clic les remontre tous
+  const [matiere, setMatiere] = useState<string | null>(null)
   const [etat, setEtat] = useState<{ quoi: 'rien' | 'attente' } | { quoi: 'inconnu' | 'erreur'; nom: string } | { quoi: 'vu'; eleve: Eleve }>({ quoi: 'rien' })
   const chercher = async (nom: string) => {
     if (!nom.trim()) return
     setEtat({ quoi: 'attente' })
     try {
       const eleve = await consulter(nom)
-      if (eleve) ecrire('parents-prenom', eleve.nom)   // proposé la prochaine fois
+      if (eleve) retenirEleve(eleve.nom)   // proposé la prochaine fois
       setEtat(eleve ? { quoi: 'vu', eleve } : { quoi: 'inconnu', nom: nom.trim() })
     } catch {
       setEtat({ quoi: 'erreur', nom })
     }
   }
-  useEffect(() => { scrollTo(0, 0); if (prenom) chercher(prenom) }, [])
+  useEffect(() => { scrollTo(0, 0); chercher(saisie) }, [])
+  const eleve = etat.quoi === 'vu' ? etat.eleve : null
+  const autre = () => { setSaisie(''); setMatiere(null); setEtat({ quoi: 'rien' }); setTimeout(() => document.getElementById('eleve')?.focus()) }
 
-  return (
-    <main class="page suivi parents">
+  const Page = large ? 'div' : 'main'
+  const contenuPage = (
+    <Page class="page suivi parents">
       <header class="entete">
-        <button class="icone" onClick={retour} aria-label="Retour au menu">←</button>
-        <h1>Parents</h1>
+        {!large && <button class="icone" onClick={aller.accueil} aria-label="Retour au menu">←</button>}
+        <h1>{eleve ? `Résultats ${deNom(eleve.nom)}` : 'Parents'}</h1>
+        {eleve && <button class="second" onClick={autre}>Un autre enfant</button>}
       </header>
-      <form class="chercher-eleve" onSubmit={e => { e.preventDefault(); chercher(saisie) }}>
+      {!eleve && <form class="chercher-eleve" onSubmit={e => { e.preventDefault(); chercher(saisie) }}>
         <label for="eleve">Prénom de l’enfant</label>
         <div>
           <input id="eleve" type="text" maxLength={30} autoComplete="off" placeholder="Prénom" value={saisie} onInput={e => setSaisie((e.target as HTMLInputElement).value)} />
           <button class="go" type="submit" disabled={!saisie.trim() || etat.quoi === 'attente'}><Search size={18} strokeWidth={2.4} aria-hidden="true" />{etat.quoi === 'attente' ? 'Un instant…' : 'Voir'}</button>
         </div>
-      </form>
+      </form>}
       {etat.quoi === 'inconnu' && <p role="status">Rien n’est enregistré au prénom <b>{etat.nom}</b>. Il doit être écrit comme dans l’appli de l’enfant : bouton rond en haut de l’accueil. S’il n’y en a pas encore, choisissez-le là, sur son appareil.</p>}
       {etat.quoi === 'erreur' && <p class="etat erreur" role="alert">Les résultats n’ont pas pu être lus. Vérifiez la connexion, puis réessayez.</p>}
-      {etat.quoi === 'vu' && <Resume key={etat.eleve.nom} eleve={etat.eleve} voc={voc} />}
-    </main>
+      {eleve && <Resume key={eleve.nom} eleve={eleve} voc={voc} matiere={matiere} toutes={() => setMatiere(null)} />}
+    </Page>
   )
+  return large
+    ? <Cadre voc={voc} r={reglages} setReglages={setReglages} page="suivi" aller={aller} nbDuJour={nbDuJour}
+        clic={nom => setMatiere(eleve && nom !== matiere ? nom : null)} choisies={matiere ? [matiere] : []} donnees={eleve?.donnees}>{contenuPage}</Cadre>
+    : contenuPage
 }
 
-function Resume({ eleve, voc }: { eleve: Eleve; voc: Vocabulaire }) {
+function Resume({ eleve, voc: tout, matiere, toutes }: { eleve: Eleve; voc: Vocabulaire; matiere: string | null; toutes: () => void }) {
   const [periode, setPeriode] = useState(7)
   const [copie, setCopie] = useState(false)
   const s = eleve.donnees
   const { journal } = separerJournal(s.journal ?? {})
   const debut = periode ? jourIso(new Date().setHours(12, 0, 0, 0) - (periode - 1) * 86_400_000) : ''
-  const tous = joursDe(s), jours = joursDe(s, debut)
+  const voc = matiere ? { ...tout, matieres: tout.matieres.filter(m => m.nom === matiere) } : tout
+  const tous = joursDe(s), jours = !matiere ? joursDe(s, debut) : joursDe(s, debut).flatMap(j => {
+    const lignes = j.lignes.filter(l => l.matiere === matiere)
+    return lignes.length ? [{ ...j, lignes, reponses: lignes.reduce((t, l) => t + l.juste + l.presque + l.faux + l.vu, 0) }] : []
+  })
   const exercices = parExercice(jours), erreurs = erreursDe(s, voc, debut)
   const reponses = jours.reduce((t, j) => t + j.reponses, 0)
   const sansDetail = jours.some(j => !j.lignes.length)
@@ -99,13 +126,14 @@ function Resume({ eleve, voc }: { eleve: Eleve; voc: Vocabulaire }) {
   return (
     <>
       <section class="bloc" aria-live="polite">
-        <h2>{eleve.nom}</h2>
+        <h2>Régularité</h2>
         <p class="dernier-jour">{tous.length ? <>Dernière utilisation : <b>{dateLongue(tous[0].jour)}</b>{serie > 1 && <> · {serie} jours de révision d’affilée</>}</> : 'Pas encore de réponse enregistrée.'}</p>
         <Calendrier j={Object.fromEntries(tous.map(x => [x.jour, x.reponses]))} />
       </section>
       <div class="segment" role="group" aria-label="Période">
         {PERIODES.map(p => <button aria-pressed={periode === p.jours} onClick={() => setPeriode(p.jours)}>{p.nom}</button>)}
       </div>
+      {matiere && <p class="etat">Seulement <NomMatiere nom={matiere} /> · <button class="lien" onClick={toutes}>toutes les matières</button></p>}
       <section class="bloc">
         <h2>Exercices</h2>
         {jours.length === 0

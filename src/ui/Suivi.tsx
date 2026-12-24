@@ -3,18 +3,19 @@ import { TROU, type Vocabulaire } from '../lib/mots'
 import { journal, motsARevoir, recordDeJours, RECOMPENSES, REPONSES_PAR_JOUR, serieDeJours, suivi } from '../lib/progression'
 import { apparence } from '../lib/apparence'
 import { dateCourte, nomChapitre } from './Accueil'
-import { CircleCheck, Users } from 'lucide-preact'
+import { ArrowRight, CircleCheck, Users } from 'lucide-preact'
 import { NomMatiere } from './Matieres'
 import { Cadre } from './Cadre'
 import type { Aller } from './Navigation'
 import { useLarge } from '../lib/ecran'
 import type { Reglages } from '../lib/reglages'
+import { eleveEnMemoire } from '../lib/parents'
 import { lienTransfert } from '../lib/transfert'
 import { copierBientot, raccourcir } from '../lib/liens'
 import { lienUtilisateur, nomUtilisateur } from '../lib/utilisateur'
 import { svgMascotte, type Mascotte } from '../lib/mascottes'
 import { SURPRISES, interrompre, surprendre } from '../lib/surprises'
-import { nombre } from '../lib/texte'
+import { deNom, nombre } from '../lib/texte'
 import { bilanDe, suivis, type BilanMots } from '../lib/bilan'
 
 // La page de suivi (pour les parents, et pour l'élève) : la régularité, les récompenses, ce qui est su
@@ -122,7 +123,7 @@ export function Suivi({ voc, reglages, setReglages, aller, nbDuJour, parents }: 
   useEffect(() => { scrollTo(0, 0) }, [])
 
   // avec un utilisateur, son lien (ici.be/VF/u/Emma) ; sinon le lien de transfert, raccourci (ici.be/VF/z/G8T9)
-  const nom = nomUtilisateur()
+  const nom = nomUtilisateur(), eleve = eleveEnMemoire()
   const copier = async () => {
     const texte = nom ? Promise.resolve(lienUtilisateur(nom)) : lienTransfert().then(raccourcir)
     setLien({ etat: (await copierBientot(texte)) ? 'copie' : 'a-copier', texte: await texte })
@@ -144,7 +145,7 @@ export function Suivi({ voc, reglages, setReglages, aller, nbDuJour, parents }: 
         ? <>La progression de <b>{nom}</b> est enregistrée en ligne, à son prénom, pour la retrouver sur ses autres appareils.</>
         : 'Tout ce qui suit reste sur cet appareil : sans prénom choisi, la progression n’est envoyée nulle part.'}</p>
 
-      <button class="second vers-parents" onClick={parents}><Users size={17} strokeWidth={2} aria-hidden="true" /> Parents : voir les résultats d’un enfant</button>
+      <button class="second vers-parents" onClick={parents}><Users size={17} strokeWidth={2} aria-hidden="true" /> Parents : voir les résultats {eleve ? deNom(eleve) : 'd’un enfant'}</button>
 
       <section class="bloc">
         <h2>Régularité</h2>
@@ -153,7 +154,7 @@ export function Suivi({ voc, reglages, setReglages, aller, nbDuJour, parents }: 
           <Calendrier />
         </div>
         <p class="astuce gauche">Un jour compte à partir de {REPONSES_PAR_JOUR} réponses. Plus la case est foncée, plus il y a eu de réponses.</p>
-        {nbDuJour > 0 && <button class="go" onClick={aller.reviser}>Réviser aujourd’hui · {nombre(nbDuJour, 'carte')} ▶</button>}
+        {nbDuJour > 0 && <button class="go" onClick={aller.reviser}>Réviser aujourd’hui · {nombre(nbDuJour, 'carte')} <ArrowRight size={19} strokeWidth={2.4} aria-hidden="true" /></button>}
       </section>
 
       <section class="bloc">
