@@ -6,6 +6,8 @@ interface Apparence {
   icone: string
   /** le nom sans l'emoji ni le préfixe « HW » / « NW » */
   titre: string
+  /** le nom court, pour le téléphone (Maths, Socio-eco) */
+  court: string
   /** nom français, si on le connaît (même identique : Biologie) */
   fr?: string
   /** la mascotte de la matière (les cinq matières actuelles) */
@@ -47,7 +49,8 @@ export function apparence(nom: string): Apparence {
   const sansEmoji = emoji ? nom.slice(emoji[0].length) : nom
   const titre = sansEmoji.replace(/^(HW|NW|MW|AV|FR)\s+/, '').trim() || sansEmoji
   const connue = CONNUES.find(([re]) => re.test(sansEmoji))
-  return { icone: emoji ? emoji[1] : connue?.[1] ?? '📚', titre, fr: connue?.[2], mascotte: connue?.[3] }
+  const court = /^math/i.test(titre) ? 'Maths' : /^socio/i.test(titre) ? 'Socio-eco' : titre
+  return { icone: emoji ? emoji[1] : connue?.[1] ?? '📚', titre, court, fr: connue?.[2], mascotte: connue?.[3] }
 }
 
 /** La langue d'une matière, d'après le nom de son onglet. */

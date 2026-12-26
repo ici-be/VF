@@ -205,7 +205,7 @@ export function Liste({ voc, reglages, vueInitiale, setReglages, aller, nbDuJour
       {!large && (
         <nav class="puces rangee matieres-liste" aria-label="Matières" ref={rangee}>
           {trierMatieres(voc.matieres).map(m => (
-            <button class={`puce ${teinteDe([m.nom])}`} key={m.nom} aria-pressed={vue !== 'nouveaux' && reglages.matieres.includes(m.nom)} onClick={() => clicMatiere(m.nom)}>{apparence(m.nom).titre.replace(/ vorming$/i, '')}</button>
+            <button class={`puce ${teinteDe([m.nom])}`} key={m.nom} aria-pressed={vue !== 'nouveaux' && reglages.matieres.includes(m.nom)} onClick={() => clicMatiere(m.nom)}>{apparence(m.nom).court}</button>
           ))}
         </nav>
       )}

@@ -230,7 +230,7 @@ export function Accueil({ voc, chargement, actualiser, reglages: r, setReglages,
   })
 
   // la matière choisie, en grand : une par son nom, deux par leurs deux noms, davantage par leur nombre
-  const noms = r.matieres.map(n => apparence(n))
+  const noms = r.matieres.map(n => apparence(n)).map(a => large ? a : { ...a, titre: a.court })
   const teinte = teinteDe(r.matieres)
   const titre = noms.length > 2 ? `${noms.length} matières` : noms.map(a => a.titre).join(' + ')
   const chapitresChoisis = voc.matieres.filter(m => r.matieres.includes(m.nom)).flatMap(m => m.chapitres.filter(c => r.chapitres.includes(cleChapitre(m.nom, c)))).map(nomChapitre)

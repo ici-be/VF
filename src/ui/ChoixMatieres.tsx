@@ -5,6 +5,7 @@ import { apparence, trierMatieres } from '../lib/apparence'
 import { svgBuste } from '../lib/mascottes'
 import { bilanDe, suivis } from '../lib/bilan'
 import { suivi, type Sauvegarde } from '../lib/progression'
+import { useLarge } from '../lib/ecran'
 
 interface Props {
   voc: Vocabulaire
@@ -17,6 +18,7 @@ interface Props {
 }
 
 export function ChoixMatieres({ voc, choisies, montrerChoix, clic, donnees }: Props) {
+  const large = useLarge()
   return (
     <div class="matieres">
       {/* les matières en néerlandais (immersion) d'abord, puis celles données en français */}
@@ -32,7 +34,7 @@ export function ChoixMatieres({ voc, choisies, montrerChoix, clic, donnees }: Pr
             {a.mascotte
               ? <span class="medaillon" aria-hidden="true" dangerouslySetInnerHTML={{ __html: svgBuste(a.mascotte) }} />
               : <span class="medaillon ico" aria-hidden="true">{a.icone}</span>}
-            <span class="noms"><b>{a.titre.replace(/ vorming$/i, '')}</b><span class="n" aria-label={ou}>{b.su}/{b.total}</span></span>
+            <span class="noms"><b>{large ? a.titre.replace(/ vorming$/i, '') : a.court}</b><span class="n" aria-label={ou}>{b.su}/{b.total}</span></span>
             <span class="jauge" aria-hidden="true"><span class="su" style={{ width: pc(b.su) }} /><span class="en-cours" style={{ width: pc(b.enCours) }} /></span>
           </button>
         )
