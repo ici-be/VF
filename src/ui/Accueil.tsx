@@ -7,7 +7,7 @@ import {
 } from '../lib/reglages'
 import type { Chargement } from './App'
 import type { ComponentChildren } from 'preact'
-import { apparence, langueMatiere } from '../lib/apparence'
+import { apparence, langueMatiere, trierMatieres } from '../lib/apparence'
 import { recordDeJours, RECOMPENSES } from '../lib/progression'
 import { lire, ecrire } from '../lib/stockage'
 import { confettis } from '../lib/confettis'
@@ -18,7 +18,8 @@ import { IconeExercice } from './icones'
 import { ArrowLeft, ArrowRight, ChevronDown, CloudOff, Play } from 'lucide-preact'
 import { ChoixMatieres } from './ChoixMatieres'
 import { Cadre, PucesChapitres, Ronds, teinteDe } from './Cadre'
-import { useChoix } from './choix'
+import { avecChoix, useChoix } from './choix'
+import { useGlisser } from './glisser'
 import { DateInterro, Pages } from './ChapitreSeul'
 import { CopierLien } from './CopierLien'
 import { Scene } from './Scene'
@@ -220,6 +221,14 @@ export function Accueil({ voc, chargement, actualiser, reglages: r, setReglages,
     </div>
   )
 
+  // téléphone : glisser le bandeau passe à la matière d'à côté, dans l'ordre de l'accueil (pas si plusieurs sont combinées)
+  const ordre = trierMatieres(voc.matieres).map(m => m.nom)
+  const glissable = !large && r.matieres.length === 1 && ordre.length > 1
+  const glisser = useGlisser(pas => {
+    const i = ordre.indexOf(r.matieres[0])
+    setReglages(avecChoix(voc, r, { matieres: [ordre[(i + pas + ordre.length) % ordre.length]] }))
+  })
+
   // la matière choisie, en grand : une par son nom, deux par leurs deux noms, davantage par leur nombre
   const noms = r.matieres.map(n => apparence(n))
   const teinte = teinteDe(r.matieres)
@@ -234,8 +243,9 @@ export function Accueil({ voc, chargement, actualiser, reglages: r, setReglages,
     <button class="go lancer" onClick={commencer} disabled={dispo === 0} title={resume(voc, r)}>Commencer<ArrowRight size={24} strokeWidth={2.4} aria-hidden="true" /></button>
   )
   const bandeau = (
-    <section class={`reprendre ${teinte}`} aria-label="Série choisie">
+    <section class={`reprendre ${teinte}`} aria-label="Série choisie" {...(glissable ? glisser : {})}>
       {!large && <button class="rond retour" onClick={versMatieres} aria-label="Retour aux matières"><ArrowLeft size={22} aria-hidden="true" /></button>}
+      {glissable && <span class="points" aria-hidden="true">{ordre.map(n => <i class={n === r.matieres[0] ? 'ici' : ''} />)}</span>}
       <div class="resume">
         <h2>{titre}</h2>
         <p class="detail"><b>{ex.nom}</b>{ex.beta && <span class="beta">bêta</span>}{precision && <span class="precision">{precision}</span>}</p>

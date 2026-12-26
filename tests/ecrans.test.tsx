@@ -118,6 +118,34 @@ describe('accueil et suivi', () => {
     expect(racine.querySelectorAll('[role=tab]').length).toBeGreaterThan(0)
     expect(bouton('Commencer')).toBeDefined()
   })
+  it('téléphone : glisser le bandeau change de matière ; pas depuis le bord, ni en défilant, ni si plusieurs sont combinées', () => {
+    vi.useFakeTimers()
+    try {
+      telephone()
+      const setReglages = vi.fn()
+      const glisser = (x: number, dx: number, dy = 0) => {
+        const el = racine.querySelector('.reprendre')!
+        const envoyer = (type: string, p: object, fini = false) => act(() => { el.dispatchEvent(Object.assign(new Event(type, { bubbles: true }), { touches: fini ? [] : [p], changedTouches: [p] })) })
+        envoyer('touchstart', { clientX: x, clientY: 100 })
+        envoyer('touchmove', { clientX: x + dx, clientY: 100 + dy })
+        envoyer('touchend', { clientX: x + dx, clientY: 100 + dy }, true)
+        act(() => { vi.advanceTimersByTime(1000) })
+      }
+      const page = (p = {}) => monter(accueil(reglages({ matieres: ['NW Biologie'], ...p }), { etape: 'exercice', setReglages }))
+      page()
+      glisser(5, 120); glisser(200, -90, 100); glisser(200, -30)
+      expect(setReglages).not.toHaveBeenCalled()
+      glisser(200, -90)
+      expect(setReglages.mock.lastCall![0].matieres).toEqual(['Religion'])
+      page({ matieres: ['Religion'] })
+      glisser(200, 90)
+      expect(setReglages.mock.lastCall![0].matieres).toEqual(['NW Biologie'])
+      page({ matieres: ['NW Biologie', 'Religion'] })
+      glisser(200, -90)
+      expect(setReglages).toHaveBeenCalledTimes(2)
+      expect(racine.querySelector('.points')).toBeNull()
+    } finally { vi.useRealTimers() }
+  })
   it('les réglages en listes déroulantes', () => {
     const setReglages = vi.fn()
     monter(accueil(reglages(), { setReglages }))

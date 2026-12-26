@@ -86,7 +86,7 @@ export function Scene({ matieres, petit = false }: { matieres: string[]; petit?:
       if (precedentes && !petit && !calme() && precedentes.length === 1 && mascottes.length === 1 && ancien) {
         await relais(scene, ancien, acteur(mascottes[0]))
       } else {
-        await fondu(scene, mascottes, !!precedentes && !calme())
+        await fondu(scene, mascottes, !!precedentes && !calme() && !scene.closest('[data-glisse]'))   // bandeau glissé : c'est lui qui l'amène
       }
     })
   }, [cle])

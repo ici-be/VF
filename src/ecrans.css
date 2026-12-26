@@ -117,6 +117,13 @@
 .reprendre .retour { position: relative; z-index: 1; background: rgb(255 255 255 / 18%); color: #fff; }
 .preparer .resume { position: relative; z-index: 1; min-height: 104px; width: calc(100% - 150px); display: flex; flex-direction: column; justify-content: center; }
 .preparer .reprendre h2 { font-size: clamp(1.6rem, 7.4vw, 2.2rem); hyphens: auto; }
+/* glisser d'une matière à l'autre (glisser.ts) : le titre et la mascotte suivent le doigt */
+.preparer .reprendre { touch-action: pan-y; }
+.preparer [data-glisse] :is(.resume, .acteur) { translate: var(--glisse, 0) 0; }
+.preparer [data-glisse="anime"] :is(.resume, .acteur) { transition: translate .2s ease-out; }
+.preparer .points { position: absolute; left: 78px; top: calc(35px + env(safe-area-inset-top, 0px)); display: flex; gap: 5px; pointer-events: none; }
+.points i { width: 6px; height: 6px; border-radius: 3px; background: rgb(255 255 255 / 38%); }
+.points .ici { width: 14px; background: #fff; }
 .preparer .reglages { gap: 6px; }
 /* opaques : le disque clair de la mascotte passe derrière */
 .preparer .reglage { background: color-mix(in srgb, var(--bord, var(--blue)) 82%, #fff); flex: 0 1 auto; padding: 0 9px; font-size: .95rem; white-space: nowrap; }
