@@ -17,7 +17,7 @@ export function Semaine({ maintenant = Date.now(), j = journal() }: { maintenant
   const jours = Array.from({ length: 7 }, (_, i) => { const d = new Date(lundi); d.setDate(lundi.getDate() + i); return d })
   return (
     <section class="semaine" aria-label="Cette semaine">
-      <p>{serie > 1 ? `${serie} jours d’affilée` : 'Cette semaine'}</p>
+      <p class={serie > 1 ? '' : 'sans-serie'}>{serie > 1 ? `${serie} jours d’affilée` : 'Cette semaine'}</p>
       <ol>
         {jours.map(d => {
           const cle = jourIso(d.getTime()), n = j[cle] ?? 0, fait = n >= REPONSES_PAR_JOUR

@@ -51,6 +51,9 @@
 .semaine .fait .flamme-jour { opacity: 1; filter: none; }
 .large .semaine { margin-top: auto; padding: 6px 4px 0; border-radius: 0; }
 .accueil:not(.large) .semaine { padding: 11px 14px 9px; }
+/* téléphone : les flammes parlent d’elles-mêmes, seul le nombre de jours d’affilée reste écrit */
+.accueil:not(.large) .semaine .sans-serie { display: none; }
+.accueil:not(.large) .semaine:has(.sans-serie) { padding-block: 7px; }
 
 .accueil.large .jour-accueil { min-height: 48px; padding: 0 20px; border: 0; border-radius: 24px; background: var(--mid-bg); color: var(--fg); font-weight: 700; display: flex; align-items: center; gap: 10px; }
 .jour-accueil svg { color: var(--accent); }
