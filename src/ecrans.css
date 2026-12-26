@@ -85,8 +85,6 @@
 .reprendre h2 { margin: 0; font: 800 clamp(2.2rem, 4.2vw, 3.6rem)/1.04 var(--display); letter-spacing: -.02em; overflow-wrap: break-word; }
 .reprendre .detail { margin: 6px 0 0; font-size: 1.1rem; display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; }
 .reprendre .alerte { margin: 10px 0 0; max-width: 52ch; padding: 8px 12px; border-radius: 12px; background: #fff; color: var(--ko); font-weight: 700; }
-.reprendre .copier-lien { color: #fff; opacity: .8; min-width: 32px; min-height: 32px; justify-content: center; }
-.reprendre .copier-lien:hover, .reprendre .copier-lien:focus-visible { background: rgb(255 255 255 / 18%); }
 .reglages { display: flex; flex-wrap: wrap; gap: 8px; position: relative; }
 .reglage { height: 44px; max-width: 100%; padding: 0 12px; border: 0; border-radius: 12px; background: rgb(255 255 255 / 18%); color: #fff; font-size: 1rem; font-weight: 700; }
 .reglage option { background: #fff; color: #1b2430; }
@@ -117,12 +115,19 @@
 .preparer > .bloc { padding-inline: 16px; }
 .preparer .reprendre { padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 16px; border-radius: 0 0 28px 28px; }
 .reprendre .retour { position: relative; z-index: 1; background: rgb(255 255 255 / 18%); color: #fff; }
-.preparer .resume { position: relative; z-index: 1; min-height: 132px; width: calc(100% - 150px); display: flex; flex-direction: column; justify-content: center; }
+.preparer .resume { position: relative; z-index: 1; min-height: 104px; width: calc(100% - 150px); display: flex; flex-direction: column; justify-content: center; }
 .preparer .reprendre h2 { font-size: clamp(1.6rem, 7.4vw, 2.2rem); hyphens: auto; }
-.preparer .reglages { gap: 7px; }
-.preparer .reglage { padding: 0 9px; }
-.preparer .scene-mini { --larg: 132px; width: 190px; height: 190px; top: 14px; right: -16px; bottom: auto; pointer-events: none; }
-.preparer .scene-mini::before { width: 200px; height: 200px; right: -20px; top: 2px; }
+.preparer .reglages { gap: 6px; }
+/* opaques : le disque clair de la mascotte passe derrière */
+.preparer .reglage { background: color-mix(in srgb, var(--bord, var(--blue)) 82%, #fff); flex: 0 1 auto; padding: 0 9px; font-size: .95rem; white-space: nowrap; }
+.preparer .reglage.case { gap: 7px; }
+/* le texte de l'option choisie ; le vrai menu, invisible, prend toute la place par-dessus */
+.reglage.compact { position: relative; display: inline-flex; align-items: center; gap: 3px; }
+.reglage.compact svg { flex: none; }
+.reglage.compact select { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; opacity: 0; font-size: 1rem; cursor: pointer; }
+.reglage.compact:focus-within { outline: 3px solid #fff; outline-offset: 2px; }
+.preparer .scene-mini { --larg: 112px; width: 176px; height: 156px; top: 6px; right: -16px; bottom: auto; pointer-events: none; }
+.preparer .scene-mini::before { width: 184px; height: 184px; right: -14px; top: 0; }
 .scene-mini .acteur { pointer-events: auto; }
 .preparer .scene-mini .acteur.plusieurs { --larg: 68px; margin-inline: -7px; }
 .preparer .scene-mini:has(.plusieurs) { right: 0; }
@@ -147,7 +152,14 @@
 .accueil:not(.large) .matiere .n, .accueil:not(.large) .matiere .jauge { display: none; }
 .accueil:not(.large) .matiere.choisie { box-shadow: inset 0 0 0 3px var(--fg); }
 
-@media (max-width: 379px) { .preparer .reglages { gap: 5px; } .preparer .reglage { padding: 0 5px; font-size: .92rem; } }
+/* les réglages sur une seule ligne : plus serrés, puis sans les flèches quand il y en a trop */
+@media (max-width: 429px) {
+  .preparer .reglages { gap: 5px; }
+  .preparer .reglage { padding: 0 7px; font-size: .9rem; }
+  .preparer .reglages:has(> .case:nth-child(4)) .compact svg { display: none; }
+}
+@media (max-width: 379px) { .preparer .reglage { padding: 0 5px; font-size: .86rem; } }
+@media (max-width: 359px) { .preparer .reglages:has(> :nth-child(3)) .compact svg { display: none; } }
 
 /* l'exercice et les chapitres */
 .titre-onglets { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }

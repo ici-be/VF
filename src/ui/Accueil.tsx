@@ -15,7 +15,7 @@ import { SURPRISES, interrompre, surprendre } from '../lib/surprises'
 import { nombre } from '../lib/texte'
 import { TEMPS } from '../lib/conjugaison'
 import { IconeExercice } from './icones'
-import { ArrowLeft, ArrowRight, CloudOff, Play } from 'lucide-preact'
+import { ArrowLeft, ArrowRight, ChevronDown, CloudOff, Play } from 'lucide-preact'
 import { ChoixMatieres } from './ChoixMatieres'
 import { Cadre, PucesChapitres, Ronds, teinteDe } from './Cadre'
 import { useChoix } from './choix'
@@ -101,12 +101,18 @@ interface Props {
 }
 
 /** Un réglage : une liste déroulante, dans le bandeau de la matière. */
-function Choisir({ nom, valeur, options, change }: { nom: string; valeur: string | number; options: { v: string | number; t: string; aide?: string }[]; change: (v: string) => void }) {
-  return (
-    <select class="reglage" aria-label={nom} title={nom} value={String(valeur)} onChange={e => change((e.target as HTMLSelectElement).value)}>
+type Option = { v: string | number; t: string; court?: string; aide?: string }
+/** Un réglage. Un menu déroulant est aussi large que sa plus longue option : sur téléphone (`compact`), on écrit
+    seulement l'option choisie, et le menu, invisible, est posé dessus. Les réglages tiennent alors sur une ligne. */
+function Choisir({ nom, valeur, options, change, compact }: { nom: string; valeur: string | number; options: Option[]; change: (v: string) => void; compact?: boolean }) {
+  const menu = (
+    <select class={compact ? '' : 'reglage'} aria-label={nom} title={nom} value={String(valeur)} onChange={e => change((e.target as HTMLSelectElement).value)}>
       {options.map(o => <option value={String(o.v)} title={o.aide}>{o.t}</option>)}
     </select>
   )
+  if (!compact) return menu
+  const choisie = options.find(o => String(o.v) === String(valeur)) ?? options[0]
+  return <span class="reglage compact"><span aria-hidden="true">{choisie?.court ?? choisie?.t}</span><ChevronDown size={16} strokeWidth={2.6} aria-hidden="true" />{menu}</span>
 }
 
 export function Accueil({ voc, chargement, actualiser, reglages: r, setReglages, lancer, aller, nbDuJour, etape = 'matiere', versExercice = () => {}, versMatieres = () => {} }: Props) {
@@ -201,15 +207,15 @@ export function Accueil({ voc, chargement, actualiser, reglages: r, setReglages,
   const nombres = NOMBRES.filter(n => n > 0 || !ex.pourMatiere)   // un exercice fabriqué invente ses questions : pas de « Tous » (20 par défaut)
   const reglages = (
     <div class="reglages" role="group" aria-label="Réglages">
-      <Choisir nom={`Combien de ${unite}s`} valeur={!r.nombre && ex.pourMatiere ? 20 : r.nombre} options={nombres.map(n => ({ v: n, t: n ? nombre(n, unite) : 'Tous' }))} change={v => maj({ nombre: Number(v) })} />
-      <Choisir nom={`Quels ${unite}s`} valeur={r.ordre} options={ORDRES.map(o => ({ v: o.id, t: o.nom, aide: o.aide }))} change={v => maj({ ordre: v as Ordre })} />
-      {ex.avecSens && avecSens && <Choisir nom="Sens" valeur={r.sens} options={SENS.map(x => ({ v: x.id, t: nomSens(x.id, ex.id) }))} change={v => maj({ sens: v as Sens })} />}
-      {ex.avecTemps && <Choisir nom="Temps" valeur={r.temps} options={[...TEMPS.map(t => ({ v: t.id, t: t.nom, aide: t.aide })), { v: 'mix', t: 'Temps mélangés' }]} change={v => maj({ temps: v as Reglages['temps'] })} />}
-      {ex.avecRepondre && <Choisir nom="Réponse" valeur={r.repondre} options={[{ v: 'choix', t: 'Choisir parmi 4' }, { v: 'ecrit', t: ex.surQuestions ? 'Dans ma tête' : 'Écrire le mot' }]} change={v => maj({ repondre: v as Reglages['repondre'] })} />}
-      {ex.avecVitesse && <Choisir nom="Temps de réflexion" valeur={r.delai} options={Array.from({ length: 15 }, (_, i) => ({ v: i + 1, t: `${i + 1} s de réflexion` }))} change={v => maj({ delai: Number(v) })} />}
+      <Choisir compact={!large} nom={`Combien de ${unite}s`} valeur={!r.nombre && ex.pourMatiere ? 20 : r.nombre} options={nombres.map(n => ({ v: n, t: n ? nombre(n, unite) : 'Tous' }))} change={v => maj({ nombre: Number(v) })} />
+      <Choisir compact={!large} nom={`Quels ${unite}s`} valeur={r.ordre} options={ORDRES.map(o => ({ v: o.id, t: o.nom, aide: o.aide }))} change={v => maj({ ordre: v as Ordre })} />
+      {ex.avecSens && avecSens && <Choisir compact={!large} nom="Sens" valeur={r.sens} options={SENS.map(x => ({ v: x.id, t: nomSens(x.id, ex.id), court: nomSens(x.id, ex.id).replace(/lettres/i, 'abc').replace(/chiffres/i, '123') }))} change={v => maj({ sens: v as Sens })} />}
+      {ex.avecTemps && <Choisir compact={!large} nom="Temps" valeur={r.temps} options={[...TEMPS.map(t => ({ v: t.id, t: t.nom, aide: t.aide })), { v: 'mix', t: 'Temps mélangés' }]} change={v => maj({ temps: v as Reglages['temps'] })} />}
+      {ex.avecRepondre && <Choisir compact={!large} nom="Réponse" valeur={r.repondre} options={[{ v: 'choix', t: 'Choix parmi 4' }, { v: 'ecrit', t: ex.surQuestions ? 'Dans ma tête' : 'Écrire le mot' }]} change={v => maj({ repondre: v as Reglages['repondre'] })} />}
+      {ex.avecVitesse && <Choisir compact={!large} nom="Temps de réflexion" valeur={r.delai} options={Array.from({ length: 15 }, (_, i) => ({ v: i + 1, t: `${i + 1} s de réflexion`, court: `${i + 1} s` }))} change={v => maj({ delai: Number(v) })} />}
       {/* la voix se coupe avec le bouton du son, en haut à droite pendant l'exercice */}
       {(r.exercice === 'ecrit' || r.exercice === 'dictee' || (r.exercice === 'definitions' && r.repondre === 'ecrit')) && (
-        <label class="reglage case"><input id="article" type="checkbox" checked={r.exigerArticle} onChange={e => maj({ exigerArticle: (e.target as HTMLInputElement).checked })} /> Exiger de / het</label>
+        <label class="reglage case"><input id="article" type="checkbox" aria-label="Exiger de / het" checked={r.exigerArticle} onChange={e => maj({ exigerArticle: (e.target as HTMLInputElement).checked })} /> {large ? 'Exiger de / het' : 'de / het'}</label>
       )}
     </div>
   )
@@ -232,7 +238,7 @@ export function Accueil({ voc, chargement, actualiser, reglages: r, setReglages,
       {!large && <button class="rond retour" onClick={versMatieres} aria-label="Retour aux matières"><ArrowLeft size={22} aria-hidden="true" /></button>}
       <div class="resume">
         <h2>{titre}</h2>
-        <p class="detail"><b>{ex.nom}</b>{ex.beta && <span class="beta">bêta</span>}{precision && <span class="precision">{precision}</span>}<CopierLien r={r} /></p>
+        <p class="detail"><b>{ex.nom}</b>{ex.beta && <span class="beta">bêta</span>}{precision && <span class="precision">{precision}</span>}</p>
         {rien}
       </div>
       <Scene matieres={r.matieres} petit={!large} />
@@ -295,6 +301,7 @@ export function Accueil({ voc, chargement, actualiser, reglages: r, setReglages,
       {bandeau}
       {blocExercices}
       {blocChapitres}
+      <CopierLien r={r} />
     </Cadre>
   )
 
@@ -304,6 +311,7 @@ export function Accueil({ voc, chargement, actualiser, reglages: r, setReglages,
       {bandeau}
       {blocExercices}
       {blocChapitres}
+      <CopierLien r={r} />
       <div class="bas-commencer">{boutonCommencer}</div>
     </main>
   )

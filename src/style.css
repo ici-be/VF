@@ -594,9 +594,9 @@ canvas.confettis { position: fixed; inset: 0; width: 100vw; height: 100vh; point
 .pages-chapitre .lien { font-size: .85rem; }
 
 /* ---------- permalien : une icône discrète à côté du nom de l'exercice ---------- */
-.copier-lien { display: inline-flex; align-items: center; gap: 4px; background: none; border: 0; padding: 4px; border-radius: 6px; color: var(--muted); opacity: .45; font: 600 .78rem var(--body); cursor: pointer; }
-.copier-lien:hover, .copier-lien:focus-visible { opacity: 1; background: var(--panel-2); }
-.copier-lien.copie { opacity: 1; color: var(--ok); }
+.copier-lien { display: inline-flex; align-items: center; gap: 6px; align-self: center; min-height: 40px; background: none; border: 0; padding: 4px 12px; border-radius: 10px; color: var(--muted); font: 600 .85rem var(--body); cursor: pointer; }
+.copier-lien:hover, .copier-lien:focus-visible { background: var(--panel-2); }
+.copier-lien.copie { color: var(--ok); }
 
 /* ---------- phrases à compléter (questions d'interro) ---------- */
 .trou { display: inline-block; min-width: 4.5em; margin: 0 .2em; padding: 0 .3em; border-bottom: 3px solid var(--accent); color: var(--accent); text-align: center; line-height: 1.1; }
